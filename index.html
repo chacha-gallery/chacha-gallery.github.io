@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+<meta name="description" content="茶稿图鉴在线统计打卡表（共 287 款）：支持已拥有、购买中、未开售、未认领大图遮盖标注，微信/Safari 点开即用，每人独立保存进度。">
+<meta property="og:title" content="茶稿图鉴统计表 · 在线打卡版">
+<meta property="og:description" content="共 287 款茶稿图鉴，点击即可切换状态并显示醒目遮盖，手机打开自动保存各自进度。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23244F43'/%3E%3Cpath d='M18 33l9 9 19-20' fill='none' stroke='%23FAF7F2' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>茶稿图鉴统计表 · 在线打卡版</title>
+<style>
+  :root {
+    --bg: #FAF7F2;
+    --card-bg: #FFFFFF;
+    --card-border: #DDD4CA;
+    --hdr-bg: #F7F2EC;
+    --hdr-line: #E8DFD6;
+    --num-bg: #EAE1D6;
+    --num-txt: #5D4F42;
+    --title-txt: #2F2924;
+    --muted: #8C8279;
+
+    --owned-bg: #EBF5F0;
+    --owned-bd: #B6D4C6;
+    --owned-accent: #244F43;
+    --owned-overlay: rgba(36, 79, 67, 0.86);
+
+    --buying-bg: #ECF3F9;
+    --buying-bd: #B6CEE2;
+    --buying-accent: #265876;
+    --buying-overlay: rgba(38, 88, 118, 0.86);
+
+    --unreleased-bg: #F9F2E9;
+    --unreleased-bd: #DFCBB2;
+    --unreleased-accent: #826241;
+    --unreleased-overlay: rgba(126, 120, 112, 0.86);
+
+    --unclaimed-bg: #F2EFF7;
+    --unclaimed-bd: #CEC5DC;
+    --unclaimed-accent: #685B7E;
+    --unclaimed-overlay: rgba(132, 124, 140, 0.86);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--title-txt);
+    font-family: "Songti SC", "STSong", "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* Sticky Top Toolbar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(250, 247, 242, 0.95);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--card-border);
+    padding: 11px 16px 9px;
+  }
+
+  .topbar-inner {
+    max-width: 1360px;
+    margin: 0 auto;
+  }
+
+  .header-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .brand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--title-txt);
+    letter-spacing: 0.5px;
+  }
+
+  .brand .sub {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+
+  .btn {
+    appearance: none;
+    border: 1px solid var(--card-border);
+    background: #FFFFFF;
+    color: var(--title-txt);
+    font-size: 12px;
+    padding: 5.5px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.15s ease;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+
+  .btn:hover { background: #F5EFE8; border-color: #C7BCB0; }
+  .btn:active { transform: scale(0.97); }
+
+  .btn-primary {
+    background: var(--owned-accent);
+    border-color: var(--owned-accent);
+    color: #FFFFFF;
+    font-weight: 500;
+  }
+  .btn-primary:hover { background: #1C3E34; border-color: #1C3E34; }
+
+  .btn-danger { color: #A64444; }
+  .btn-danger:hover { background: #FDF0F0; border-color: #E3BABA; }
+
+  /* Card size / density segmented control */
+  .density-group {
+    display: inline-flex;
+    align-items: center;
+    background: #EFE9E1;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .density-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: #6B5E52;
+    font-size: 11.5px;
+    padding: 3.5px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+  }
+  .density-btn:hover { color: var(--title-txt); }
+  .density-btn.active {
+    background: #FFFFFF;
+    color: var(--title-txt);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(47, 41, 36, 0.1);
+  }
+
+  /* Preview Banner for Shared Links */
+  .share-banner {
+    display: none;
+    background: #EDF5F1;
+    border-bottom: 1px solid #C2DACD;
+    padding: 8px 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 12.5px;
+    color: #1E4439;
+  }
+  .share-banner.show { display: block; }
+  .share-banner-inner {
+    max-width: 1360px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .share-banner-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  /* Category + Status Filter Rows */
+  .cat-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 7px;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+
+  .cat-tab {
+    border: 1px solid #DFD5CA;
+    background: #F4EFE8;
+    color: #5C5044;
+    font-size: 12px;
+    padding: 4px 11px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s ease;
+    user-select: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .cat-tab:hover { background: #ECE4DA; }
+  .cat-tab.active {
+    background: #5C4B3B;
+    border-color: #5C4B3B;
+    color: #FFFFFF;
+    font-weight: 500;
+  }
+  .cat-tab .cnt { font-size: 11px; opacity: 0.85; }
+
+  .controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .filter-chip {
+    border: 1px solid var(--card-border);
+    background: #FFFFFF;
+    color: #554D45;
+    font-size: 12px;
+    padding: 3.5px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s ease;
+    user-select: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .filter-chip .cnt {
+    font-weight: 600;
+    font-size: 11px;
+    opacity: 0.85;
+  }
+
+  .filter-chip:hover { filter: brightness(0.97); }
+  .filter-chip.active { background: #3D352E; border-color: #3D352E; color: #FFFFFF; }
+  .filter-chip[data-filter="owned"].active { background: var(--owned-accent); border-color: var(--owned-accent); color: #fff; }
+  .filter-chip[data-filter="buying"].active { background: var(--buying-accent); border-color: var(--buying-accent); color: #fff; }
+  .filter-chip[data-filter="unreleased"].active { background: var(--unreleased-accent); border-color: var(--unreleased-accent); color: #fff; }
+  .filter-chip[data-filter="unclaimed"].active { background: var(--unclaimed-accent); border-color: var(--unclaimed-accent); color: #fff; }
+
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .dot-owned { background: var(--owned-accent); }
+  .dot-buying { background: var(--buying-accent); }
+  .dot-unreleased { background: var(--unreleased-accent); }
+  .dot-unclaimed { background: var(--unclaimed-accent); }
+  .dot-none { background: #C2B8AE; }
+  .filter-chip.active .dot { background: rgba(255,255,255,0.9); }
+
+  .search-wrap {
+    position: relative;
+    flex: 0 1 220px;
+    min-width: 160px;
+  }
+
+  .search-input {
+    width: 100%;
+    padding: 4.5px 26px 4.5px 11px;
+    border: 1px solid var(--card-border);
+    border-radius: 999px;
+    background: #FFFFFF;
+    font-size: 12.5px;
+    color: var(--title-txt);
+    outline: none;
+    transition: border-color 0.15s;
+    font-family: inherit;
+  }
+  .search-input:focus { border-color: var(--owned-accent); }
+  .search-clear {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 14px;
+    display: none;
+    padding: 0 3px;
+  }
+  .search-clear.show { display: block; }
+
+  /* Slim collection progress bar */
+  .progress-track {
+    height: 4px;
+    background: #EAE2D9;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 8px;
+    display: flex;
+  }
+  .prog-seg { height: 100%; transition: width 0.25s ease; }
+  .prog-owned { background: var(--owned-accent); }
+  .prog-buying { background: var(--buying-accent); }
+  .prog-unreleased { background: #C4A482; }
+  .prog-unclaimed { background: #A396B5; }
+
+  /* Main Container & Section Blocks */
+  .container {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 12px 14px 60px;
+  }
+
+  .section-block {
+    margin-bottom: 22px;
+  }
+
+  .section-hdr {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 6px 0 10px;
+    padding: 6px 12px;
+    background: #F3ECE3;
+    border: 1px solid #E3D8CA;
+    border-radius: 9px;
+  }
+
+  .section-hdr .sec-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #4A3E33;
+    letter-spacing: 0.5px;
+  }
+
+  .section-hdr .sec-badge {
+    font-size: 11.5px;
+    color: #7D6E5F;
+    background: #FFFFFF;
+    border: 1px solid #E2D8CC;
+    padding: 1.5px 9px;
+    border-radius: 999px;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  }
+
+  /* Default (compact / 中): crisp Retina scale & many cards at once */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  @media (max-width: 1239px) {
+    .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  }
+  @media (max-width: 959px) {
+    .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+  }
+
+  /* Ultra-dense (tiny / 小): maximum items per screen */
+  body[data-density="tiny"] .grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 8px;
+  }
+  @media (max-width: 1239px) {
+    body[data-density="tiny"] .grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+  }
+  @media (max-width: 959px) {
+    body[data-density="tiny"] .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+  }
+
+  /* Comfortable (comfort / 大): slightly bigger cards */
+  body[data-density="comfort"] .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 13px;
+  }
+  @media (max-width: 1040px) {
+    body[data-density="comfort"] .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
+  }
+
+  @media (max-width: 720px) {
+    .topbar { padding: 8px 10px 7px; }
+    .header-row { gap: 6px; margin-bottom: 6px; }
+    .brand h1 { font-size: 16px; }
+    .brand .sub { font-size: 11px; }
+    .btn { font-size: 11.5px; padding: 4.5px 8px; }
+    .density-btn { font-size: 11px; padding: 3px 6.5px; }
+    .cat-bar {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      margin-bottom: 6px;
+      padding-bottom: 1px;
+    }
+    .cat-bar::-webkit-scrollbar { display: none; }
+    .controls-row { flex-direction: column; align-items: stretch; gap: 6px; }
+    .filters {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 1px;
+    }
+    .filters::-webkit-scrollbar { display: none; }
+    .search-wrap { flex: 1 1 auto; min-width: 0; }
+    .search-input { font-size: 13px; padding: 5px 28px 5px 11px; }
+    .progress-track { margin-top: 6px; }
+    .container { padding: 8px 7px 50px; }
+    .section-hdr { padding: 5px 10px; margin: 5px 0 8px; }
+    .section-hdr .sec-title { font-size: 13.5px; }
+    .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    body[data-density="tiny"] .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+    body[data-density="comfort"] .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  }
+
+  @media (max-width: 320px) {
+    .grid, body[data-density="tiny"] .grid, body[data-density="comfort"] .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Card */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 1px 3px rgba(72, 56, 40, 0.04);
+  }
+
+  .card-hdr {
+    background: var(--hdr-bg);
+    border-bottom: 1px solid var(--hdr-line);
+    padding: 4.5px 6px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 30px;
+  }
+
+  .card-num {
+    flex-shrink: 0;
+    background: var(--num-bg);
+    color: var(--num-txt);
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 5px;
+    min-width: 22px;
+    text-align: center;
+  }
+
+  .card-title {
+    flex: 1;
+    font-size: 11.5px;
+    line-height: 1.2;
+    text-align: center;
+    color: var(--title-txt);
+    word-break: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .card-art {
+    position: relative;
+    background: #FFFFFF;
+    padding: 5px 5px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    cursor: zoom-in;
+  }
+
+  .card-art img {
+    width: 100%;
+    aspect-ratio: 442 / 626;
+    object-fit: contain;
+    display: block;
+    border-radius: 3px;
+    background: #FAF6F0;
+  }
+
+  .card-note {
+    width: calc(100% - 4px);
+    margin-top: 3px;
+    padding: 2px 5px;
+    border-radius: 5px;
+    background: #F1ECF8;
+    border: 1px solid #C6B9D8;
+    color: #3D304F;
+    font-size: 10px;
+    text-align: center;
+    line-height: 1.25;
+  }
+
+  /* BIG SEMI-TRANSPARENT STATUS OVERLAY */
+  .status-overlay {
+    position: absolute;
+    left: 5%;
+    right: 5%;
+    top: 50%;
+    transform: translateY(-50%) scale(0.95);
+    height: 40%;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    color: #FFFFFF;
+    font-size: 16.5px;
+    letter-spacing: 0.5px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    user-select: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  }
+
+  .status-overlay svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+  .card[data-status="owned"] .status-overlay,
+  .card[data-status="buying"] .status-overlay,
+  .card[data-status="unreleased"] .status-overlay,
+  .card[data-status="unclaimed"] .status-overlay {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+
+  .card[data-status="owned"] .status-overlay { background: var(--owned-overlay); }
+  .card[data-status="buying"] .status-overlay { background: var(--buying-overlay); }
+  .card[data-status="unreleased"] .status-overlay { background: var(--unreleased-overlay); }
+  .card[data-status="unclaimed"] .status-overlay { background: var(--unclaimed-overlay); }
+
+  /* 2x2 Pastel Status Pill Buttons */
+  .card-footer {
+    background: #FCFAF7;
+    border-top: 1px solid #EDE7E0;
+    padding: 5px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+
+  .pill-btn {
+    appearance: none;
+    border-radius: 6px;
+    padding: 4px 3px;
+    font-size: 11px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3.5px;
+    transition: all 0.14s ease;
+    font-family: "Songti SC", "STSong", "PingFang SC", sans-serif;
+    user-select: none;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .pill-btn .box {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    background: #FFFFFF;
+    border: 1.4px solid currentColor;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.14s ease;
+  }
+
+  .pill-btn .box svg { width: 8px; height: 8px; opacity: 0; transform: scale(0.6); transition: all 0.14s ease; }
+
+  /* Tiny density overrides */
+  body[data-density="tiny"] .card-hdr { padding: 3px 4px; min-height: 25px; gap: 3px; }
+  body[data-density="tiny"] .card-num { font-size: 9.5px; padding: 1px 4px; min-width: 18px; }
+  body[data-density="tiny"] .card-title { font-size: 10.5px; -webkit-line-clamp: 1; }
+  body[data-density="tiny"] .card-art { padding: 3px 3px 2px; }
+  body[data-density="tiny"] .status-overlay { height: 38%; font-size: 13.5px; gap: 3.5px; }
+  body[data-density="tiny"] .status-overlay svg { width: 12.5px; height: 12.5px; }
+  body[data-density="tiny"] .card-footer { padding: 3.5px; gap: 3px; }
+  body[data-density="tiny"] .pill-btn { font-size: 10px; padding: 3.5px 2px; border-radius: 5px; }
+  body[data-density="tiny"] .card-footer .pill-btn .box { display: none; }
+
+  /* Comfort density overrides */
+  body[data-density="comfort"] .card-hdr { padding: 6px 8px; min-height: 34px; gap: 5px; }
+  body[data-density="comfort"] .card-num { font-size: 11.5px; padding: 1.5px 6px; min-width: 26px; }
+  body[data-density="comfort"] .card-title { font-size: 12.5px; }
+  body[data-density="comfort"] .card-art { padding: 7px 7px 5px; }
+  body[data-density="comfort"] .status-overlay { height: 44%; font-size: 21px; gap: 7px; }
+  body[data-density="comfort"] .status-overlay svg { width: 19px; height: 19px; }
+  body[data-density="comfort"] .card-footer { padding: 6px; gap: 5px; }
+  body[data-density="comfort"] .pill-btn { font-size: 12px; padding: 5px 5px; gap: 5px; }
+  body[data-density="comfort"] .pill-btn .box { width: 13px; height: 13px; }
+
+  @media (max-width: 720px) {
+    .card { border-radius: 7px; }
+    .card-hdr { padding: 3.5px 4px; min-height: 26px; gap: 3px; }
+    .card-num { font-size: 9.5px; padding: 1px 4px; min-width: 18px; }
+    .card-title { font-size: 10.5px; -webkit-line-clamp: 1; }
+    .card-art { padding: 4px 4px 3px; }
+    .card-note { font-size: 9.5px; padding: 1.5px 4px; }
+    .status-overlay { height: 38%; font-size: 12.5px; gap: 3px; }
+    .status-overlay svg { width: 12px; height: 12px; }
+    .card-footer { padding: 3.5px; gap: 3px; }
+    .pill-btn { font-size: 10px; padding: 4px 2px; gap: 2px; border-radius: 5px; }
+    .card-footer .pill-btn .box { display: none; }
+
+    body[data-density="tiny"] .card-hdr { padding: 2.5px 3px; min-height: 22px; gap: 2px; }
+    body[data-density="tiny"] .card-num { font-size: 8.5px; padding: 0.5px 3px; min-width: 15px; }
+    body[data-density="tiny"] .card-title { font-size: 9.5px; }
+    body[data-density="tiny"] .status-overlay { height: 36%; font-size: 10.5px; gap: 2px; }
+    body[data-density="tiny"] .status-overlay svg { width: 10px; height: 10px; }
+    body[data-density="tiny"] .card-footer { padding: 2.5px; gap: 2px; }
+    body[data-density="tiny"] .pill-btn { font-size: 9px; padding: 3px 1px; border-radius: 4px; }
+
+    body[data-density="comfort"] .card-hdr { padding: 5px 6px; min-height: 31px; }
+    body[data-density="comfort"] .card-title { font-size: 11.5px; -webkit-line-clamp: 2; }
+    body[data-density="comfort"] .status-overlay { height: 42%; font-size: 17px; gap: 5px; }
+    body[data-density="comfort"] .status-overlay svg { width: 16px; height: 16px; }
+    body[data-density="comfort"] .card-footer { padding: 5px; gap: 4px; }
+    body[data-density="comfort"] .pill-btn { font-size: 11px; padding: 4.5px 3px; gap: 3.5px; }
+    body[data-density="comfort"] .card-footer .pill-btn .box { display: inline-flex; width: 12px; height: 12px; }
+  }
+
+  .pill-btn[data-st="owned"] { background: var(--owned-bg); border: 1px solid var(--owned-bd); color: var(--owned-accent); }
+  .pill-btn[data-st="buying"] { background: var(--buying-bg); border: 1px solid var(--buying-bd); color: var(--buying-accent); }
+  .pill-btn[data-st="unreleased"] { background: var(--unreleased-bg); border: 1px solid var(--unreleased-bd); color: var(--unreleased-accent); }
+  .pill-btn[data-st="unclaimed"] { background: var(--unclaimed-bg); border: 1px solid var(--unclaimed-bd); color: var(--unclaimed-accent); }
+
+  .pill-btn:hover { filter: brightness(0.96); }
+  .pill-btn:active { transform: scale(0.97); }
+
+  .card[data-status="owned"] .pill-btn[data-st="owned"] { background: var(--owned-accent); border-color: var(--owned-accent); color: #FFFFFF; font-weight: 600; }
+  .card[data-status="buying"] .pill-btn[data-st="buying"] { background: var(--buying-accent); border-color: var(--buying-accent); color: #FFFFFF; font-weight: 600; }
+  .card[data-status="unreleased"] .pill-btn[data-st="unreleased"] { background: var(--unreleased-accent); border-color: var(--unreleased-accent); color: #FFFFFF; font-weight: 600; }
+  .card[data-status="unclaimed"] .pill-btn[data-st="unclaimed"] { background: var(--unclaimed-accent); border-color: var(--unclaimed-accent); color: #FFFFFF; font-weight: 600; }
+
+  .card[data-status="owned"] .pill-btn[data-st="owned"] .box,
+  .card[data-status="buying"] .pill-btn[data-st="buying"] .box,
+  .card[data-status="unreleased"] .pill-btn[data-st="unreleased"] .box,
+  .card[data-status="unclaimed"] .pill-btn[data-st="unclaimed"] .box {
+    background: rgba(255, 255, 255, 0.22);
+    border-color: #FFFFFF;
+  }
+
+  .card[data-status="owned"] .pill-btn[data-st="owned"] .box svg,
+  .card[data-status="buying"] .pill-btn[data-st="buying"] .box svg,
+  .card[data-status="unreleased"] .pill-btn[data-st="unreleased"] .box svg,
+  .card[data-status="unclaimed"] .pill-btn[data-st="unclaimed"] .box svg {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .empty { text-align: center; padding: 60px 20px; color: var(--muted); font-size: 14px; display: none; }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    background: rgba(30, 24, 19, 0.72);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal-card {
+    background: #FFFFFF;
+    border-radius: 14px;
+    max-width: 460px;
+    width: 100%;
+    max-height: 92vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.28);
+  }
+
+  .modal-hdr {
+    background: var(--hdr-bg);
+    border-bottom: 1px solid var(--hdr-line);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .modal-title { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .modal-close { border: none; background: none; font-size: 22px; line-height: 1; color: var(--muted); cursor: pointer; padding: 2px 6px; }
+
+  .modal-body {
+    position: relative;
+    padding: 12px;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #fff;
+  }
+  .modal-body img { max-width: min(100%, 340px); max-height: 58vh; object-fit: contain; border-radius: 6px; }
+  .modal-body .status-overlay { height: 34%; font-size: 26px; gap: 8px; }
+  .modal-body .status-overlay svg { width: 22px; height: 22px; }
+
+  .modal-footer {
+    background: #FCFAF7;
+    border-top: 1px solid #EDE7E0;
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .modal-footer .pill-btn { font-size: 12px; padding: 6px 5px; gap: 5px; }
+  .modal-footer .pill-btn .box { display: inline-flex !important; width: 13px; height: 13px; }
+  @media (max-width: 420px) {
+    .modal-footer { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* Share / Sync Modal Content */
+  .sync-body {
+    padding: 14px 16px 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 13px;
+    color: var(--title-txt);
+    overflow: auto;
+  }
+  .sync-section {
+    margin-bottom: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #EFE8E0;
+  }
+  .sync-section:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+  .sync-section h3 {
+    margin: 0 0 6px;
+    font-size: 13.5px;
+    color: #3B322A;
+  }
+  .sync-desc {
+    margin: 0 0 8px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .sync-textarea {
+    width: 100%;
+    min-height: 66px;
+    padding: 8px 10px;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    background: #FAF8F5;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    color: #3D352E;
+    resize: vertical;
+    word-break: break-all;
+    outline: none;
+  }
+  .sync-textarea:focus { border-color: var(--owned-accent); background: #FFFFFF; }
+  .sync-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(47, 41, 36, 0.92);
+    color: #FFFFFF;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.22s ease;
+    z-index: 1200;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* PRINT / EXPORT PDF */
+  @media print {
+    @page { size: A4 portrait; margin: 7mm 9mm; }
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { background: #FFFFFF !important; }
+    .topbar, .share-banner, .modal-backdrop, .toast, .empty { display: none !important; }
+    .container { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+    .section-block { margin-bottom: 0 !important; break-before: page; page-break-before: always; }
+    .section-block:first-of-type { break-before: auto; page-break-before: auto; }
+    .section-hdr { padding: 4px 10px !important; margin: 0 0 3mm !important; border-radius: 6px !important; }
+    .section-hdr .sec-title { font-size: 11pt !important; }
+    .section-hdr .sec-badge { font-size: 8.5pt !important; }
+    .grid { display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 2.8mm !important; }
+    .card { break-inside: avoid !important; page-break-inside: avoid !important; box-shadow: none !important; border-radius: 5px !important; height: 89mm !important; }
+    .card-hdr { padding: 3px 5px !important; min-height: 7mm !important; }
+    .card-num { font-size: 8.2pt !important; padding: 1px 4px !important; min-width: 20px !important; }
+    .card-title { font-size: 8.2pt !important; display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; }
+    .card-art { padding: 3px 4px !important; overflow: hidden !important; }
+    .card-art img { max-height: 64mm !important; width: auto !important; max-width: 100% !important; aspect-ratio: auto !important; background: transparent !important; }
+    .card-note { font-size: 7.2pt !important; padding: 1.5px 4px !important; margin-top: 2px !important; }
+    .status-overlay { height: 44% !important; font-size: 17pt !important; gap: 6px !important; }
+    .status-overlay svg { width: 15pt !important; height: 15pt !important; }
+    .card-footer { padding: 3px 4px !important; gap: 2.5px !important; }
+    .pill-btn { font-size: 7pt !important; padding: 2px 3px !important; border-radius: 4px !important; gap: 3px !important; }
+    .card-footer .pill-btn .box { display: inline-flex !important; width: 8.2pt !important; height: 8.2pt !important; border-width: 1px !important; border-radius: 2px !important; }
+    .pill-btn .box svg { width: 6pt !important; height: 6pt !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="header-row">
+      <div class="brand">
+        <h1>茶稿图鉴统计表</h1>
+        <span class="sub" id="summaryText">共 287 款 · 各自独立保存进度</span>
+      </div>
+      <div class="actions">
+        <div class="density-group" id="densityBar" role="group" aria-label="视图大小">
+          <button type="button" class="density-btn" data-density="tiny" title="最小卡片，一屏展示最多">小图</button>
+          <button type="button" class="density-btn active" data-density="compact" title="默认适中多图，清晰不糊">中图</button>
+          <button type="button" class="density-btn" data-density="comfort" title="较大卡片，按钮更宽松">大图</button>
+        </div>
+        <button class="btn btn-primary" id="btnShare" title="复制进度链接发给好友或迁移到其他浏览器">分享 / 备份</button>
+        <button class="btn" id="btnPrint" title="导出带大状态遮盖的 A4 PDF">导出 PDF</button>
+        <button class="btn btn-danger" id="btnClear" title="清空当前所有已勾选状态">清空</button>
+      </div>
+    </div>
+
+    <div class="cat-bar" id="catBar">
+      <button class="cat-tab active" data-cat="all">全部分类 <span class="cnt" id="cat-cnt-all">0</span></button>
+      <button class="cat-tab" data-cat="food">食物系 + 其他 <span class="cnt" id="cat-cnt-food">0</span></button>
+      <button class="cat-tab" data-cat="animal">小动物 <span class="cnt" id="cat-cnt-animal">0</span></button>
+      <button class="cat-tab" data-cat="unclaimed">未认领 / 未售卖 <span class="cnt" id="cat-cnt-unclaimed">0</span></button>
+    </div>
+
+    <div class="controls-row">
+      <div class="filters" id="filterBar">
+        <button class="filter-chip active" data-filter="all">全部状态 <span class="cnt" id="cnt-all">0</span></button>
+        <button class="filter-chip" data-filter="owned"><span class="dot dot-owned"></span>已拥有 <span class="cnt" id="cnt-owned">0</span></button>
+        <button class="filter-chip" data-filter="buying"><span class="dot dot-buying"></span>购买中 <span class="cnt" id="cnt-buying">0</span></button>
+        <button class="filter-chip" data-filter="unreleased"><span class="dot dot-unreleased"></span>未开售 <span class="cnt" id="cnt-unreleased">0</span></button>
+        <button class="filter-chip" data-filter="unclaimed"><span class="dot dot-unclaimed"></span>未认领 <span class="cnt" id="cnt-unclaimed">0</span></button>
+        <button class="filter-chip" data-filter="none"><span class="dot dot-none"></span>未标记 <span class="cnt" id="cnt-none">0</span></button>
+      </div>
+      <div class="search-wrap">
+        <input type="text" class="search-input" id="searchInput" placeholder="搜索编号、稿图名或店名…">
+        <button class="search-clear" id="searchClear" aria-label="清除搜索">×</button>
+      </div>
+    </div>
+
+    <div class="progress-track" aria-hidden="true">
+      <div class="prog-seg prog-owned" id="prog-owned" style="width:0%"></div>
+      <div class="prog-seg prog-buying" id="prog-buying" style="width:0%"></div>
+      <div class="prog-seg prog-unreleased" id="prog-unreleased" style="width:0%"></div>
+      <div class="prog-seg prog-unclaimed" id="prog-unclaimed" style="width:0%"></div>
+    </div>
+  </div>
+</header>
+
+<!-- Banner shown when viewing a shared progress link (#s=...) -->
+<div class="share-banner" id="shareBanner">
+  <div class="share-banner-inner">
+    <span id="shareBannerText">正在查看分享的打卡进度（不会覆盖你自己的记录）</span>
+    <div class="share-banner-actions">
+      <button class="btn btn-primary" id="btnAdoptShared">保存为我的进度</button>
+      <button class="btn" id="btnExitShared">切回我的清单</button>
+    </div>
+  </div>
+</div>
+
+<main class="container" id="mainContainer">
+  <div class="empty" id="emptyState">没有找到匹配的稿图，换个关键词或筛选条件试试吧~</div>
+</main>
+
+<!-- Full-size Lightbox Modal -->
+<div class="modal-backdrop" id="modal">
+  <div class="modal-card card" id="modalCard" data-status="">
+    <div class="modal-hdr">
+      <div class="modal-title">
+        <span class="card-num" id="modalNum"></span>
+        <span id="modalTitle"></span>
+      </div>
+      <button class="modal-close" id="modalClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <img id="modalImg" src="" alt="">
+      <div class="card-note" id="modalNote" style="display:none"></div>
+      <div class="status-overlay" id="modalOverlay"></div>
+    </div>
+    <div class="modal-footer" id="modalFooter"></div>
+  </div>
+</div>
+
+<!-- Share / Backup / Sync Modal -->
+<div class="modal-backdrop" id="syncModal">
+  <div class="modal-card">
+    <div class="modal-hdr">
+      <div class="modal-title">分享与备份进度</div>
+      <button class="modal-close" id="syncClose" aria-label="关闭">×</button>
+    </div>
+    <div class="sync-body">
+      <div class="sync-section">
+        <h3>1. 复制「我的进度链接」</h3>
+        <p class="sync-desc">发给好友可直接查看你的打卡结果（不会覆盖对方记录）；发给自己或在 Safari 打开即可跨浏览器同步进度，防止微信清缓存丢失。</p>
+        <textarea class="sync-textarea" id="shareUrlBox" readonly></textarea>
+        <div class="sync-row">
+          <button class="btn btn-primary" id="btnCopyShareUrl">一键复制进度链接</button>
+          <button class="btn" id="btnCopyBlankUrl">复制空白打卡页链接</button>
+        </div>
+      </div>
+
+      <div class="sync-section">
+        <h3>2. 粘贴进度链接 / 口令恢复</h3>
+        <p class="sync-desc">把之前保存的进度链接或 <code>v1:...</code> 进度码粘贴到下方即可恢复：</p>
+        <textarea class="sync-textarea" id="importCodeBox" placeholder="在此粘贴进度链接或 v1:... 口令"></textarea>
+        <div class="sync-row">
+          <button class="btn btn-primary" id="btnApplyCode">导入此进度</button>
+        </div>
+      </div>
+
+      <div class="sync-section">
+        <h3>3. JSON 文件备份（电脑端常用）</h3>
+        <div class="sync-row">
+          <button class="btn" id="btnExportJson">下载 JSON 备份</button>
+          <button class="btn" id="btnImportJson">从 JSON 文件恢复</button>
+          <input type="file" id="fileImport" accept=".json,application/json" style="display:none">
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="items.js"></script>
+<script>
+const ITEMS = window.CHAGAO_ITEMS || [];
+
+const SECTIONS = [
+  { key: "food",      title: "食物系 + 其他" },
+  { key: "animal",    title: "小动物" },
+  { key: "unclaimed", title: "未认领 / 未售卖" }
+];
+
+const STORAGE_KEY = "chagao_checklist_status_v2";
+const STATUS_META = {
+  owned:      { label: "已拥有", check: true },
+  buying:     { label: "购买中", check: true },
+  unreleased: { label: "未开售", check: false },
+  unclaimed:  { label: "未认领", check: false }
+};
+const STATUS_KEYS = ["owned", "buying", "unreleased", "unclaimed"];
+const STATUS_TO_CODE = { "": 0, owned: 1, buying: 2, unreleased: 3, unclaimed: 4 };
+const CODE_TO_STATUS = ["", "owned", "buying", "unreleased", "unclaimed"];
+
+const CHECK_CIRCLE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12.2l2.6 2.8L16.4 9"/></svg>';
+const TINY_CHECK_SVG = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.2l2.6 2.8L10 3"/></svg>';
+
+let state = {};
+let isViewingShared = false;
+let currentCat = "all";
+let currentFilter = "all";
+let currentQuery = "";
+let activeModalId = null;
+const cardEls = new Map();
+const sectionEls = new Map();
+
+function loadLocalState() {
+  const out = {};
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        for (const [k, v] of Object.entries(parsed)) {
+          if (STATUS_META[v]) out[k] = v;
+        }
+      }
+    }
+  } catch (e) {}
+  return out;
+}
+
+function saveLocalState(obj) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+  } catch (e) {}
+}
+
+function encodeStateCode(stObj) {
+  const bitCount = ITEMS.length * 3;
+  const bytes = new Uint8Array(Math.ceil(bitCount / 8));
+  for (let i = 0; i < ITEMS.length; i++) {
+    const code = STATUS_TO_CODE[stObj[ITEMS[i].id] || ""] || 0;
+    if (!code) continue;
+    const bitPos = i * 3;
+    for (let b = 0; b < 3; b++) {
+      if ((code >> b) & 1) {
+        bytes[(bitPos + b) >> 3] |= (1 << ((bitPos + b) & 7));
+      }
+    }
+  }
+  let end = bytes.length;
+  while (end > 0 && bytes[end - 1] === 0) end--;
+  let bin = "";
+  for (let i = 0; i < end; i++) bin += String.fromCharCode(bytes[i]);
+  const b64 = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return "v1:" + b64;
+}
+
+function decodeStateCode(input) {
+  if (!input) return null;
+  let token = String(input).trim();
+  const m = token.match(/(?:#|\?|&)?s=(v1:[A-Za-z0-9_-]*)/);
+  if (m) token = m[1];
+  if (!token.startsWith("v1:")) return null;
+  const b64url = token.slice(3);
+  if (!/^[A-Za-z0-9_-]*$/.test(b64url)) return null;
+  let b64 = b64url.replace(/-/g, "+").replace(/_/g, "/");
+  while (b64.length % 4) b64 += "=";
+  let bin = "";
+  try {
+    bin = atob(b64);
+  } catch (e) {
+    return null;
+  }
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const out = {};
+  for (let i = 0; i < ITEMS.length; i++) {
+    const bitPos = i * 3;
+    let code = 0;
+    for (let b = 0; b < 3; b++) {
+      const idx = (bitPos + b) >> 3;
+      if (idx < bytes.length && (bytes[idx] & (1 << ((bitPos + b) & 7)))) {
+        code |= (1 << b);
+      }
+    }
+    if (code >= 1 && code <= 4) {
+      out[ITEMS[i].id] = CODE_TO_STATUS[code];
+    }
+  }
+  return out;
+}
+
+function getBasePageUrl() {
+  return window.location.origin + window.location.pathname;
+}
+
+function buildShareUrl() {
+  return getBasePageUrl() + "#s=" + encodeStateCode(state);
+}
+
+function loadInitialState() {
+  const hash = window.location.hash || "";
+  if (hash.includes("s=v1:")) {
+    const shared = decodeStateCode(hash);
+    if (shared !== null) {
+      state = shared;
+      isViewingShared = true;
+      updateShareBanner();
+      return;
+    }
+  }
+  state = loadLocalState();
+  isViewingShared = false;
+  updateShareBanner();
+}
+
+function updateShareBanner() {
+  const banner = document.getElementById("shareBanner");
+  if (!isViewingShared) {
+    banner.classList.remove("show");
+    return;
+  }
+  let owned = 0, buying = 0, totalMarked = 0;
+  for (const it of ITEMS) {
+    const st = state[it.id];
+    if (st) totalMarked++;
+    if (st === "owned") owned++;
+    if (st === "buying") buying++;
+  }
+  document.getElementById("shareBannerText").textContent =
+    `正在预览分享的打卡进度（已标记 ${totalMarked} 款：已拥有 ${owned}、购买中 ${buying}），不会覆盖你自己的记录`;
+  banner.classList.add("show");
+}
+
+function clearHashFromUrl() {
+  if (window.location.hash) {
+    try {
+      history.replaceState(null, "", getBasePageUrl() + window.location.search);
+    } catch (e) {
+      window.location.hash = "";
+    }
+  }
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function copyText(text, successMsg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(
+      () => showToast(successMsg),
+      () => fallbackCopy(text, successMsg)
+    );
+  } else {
+    fallbackCopy(text, successMsg);
+  }
+}
+
+function fallbackCopy(text, successMsg) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.left = "-9999px";
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try {
+    document.execCommand("copy");
+    showToast(successMsg);
+  } catch (e) {
+    showToast("请长按上方输入框手动复制");
+  }
+  document.body.removeChild(ta);
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
+}
+
+function overlayHtml(st) {
+  if (!st || !STATUS_META[st]) return "";
+  const m = STATUS_META[st];
+  return (m.check ? CHECK_CIRCLE_SVG : "") + "<span>" + m.label + "</span>";
+}
+
+function createPillButtonsHtml() {
+  return STATUS_KEYS.map(k =>
+    `<button type="button" class="pill-btn" data-st="${k}"><span class="box">${TINY_CHECK_SVG}</span><span>${STATUS_META[k].label}</span></button>`
+  ).join("");
+}
+
+function renderSections() {
+  const main = document.getElementById("mainContainer");
+  const emptyEl = document.getElementById("emptyState");
+  const pillsHtml = createPillButtonsHtml();
+
+  for (const sec of SECTIONS) {
+    const secItems = ITEMS.filter(it => it.cat === sec.key);
+    const block = document.createElement("section");
+    block.className = "section-block";
+    block.dataset.cat = sec.key;
+
+    const hdr = document.createElement("div");
+    hdr.className = "section-hdr";
+    hdr.innerHTML = `<span class="sec-title">${sec.title}</span><span class="sec-badge" id="sec-badge-${sec.key}">共 ${secItems.length} 款</span>`;
+    block.appendChild(hdr);
+
+    const grid = document.createElement("div");
+    grid.className = "grid";
+
+    for (const it of secItems) {
+      const st = state[it.id] || "";
+      const card = document.createElement("article");
+      card.className = "card";
+      card.dataset.id = it.id;
+      card.dataset.status = st;
+      card.innerHTML = `
+        <div class="card-hdr">
+          <span class="card-num">${it.num}</span>
+          <div class="card-title" title="${escapeHtml(it.title)}">${escapeHtml(it.title)}</div>
+        </div>
+        <div class="card-art" data-open="${it.id}">
+          <img src="${it.img}" alt="${escapeHtml(it.title)}" loading="lazy" decoding="async">
+          ${it.note ? `<div class="card-note">${escapeHtml(it.note)}</div>` : ""}
+          <div class="status-overlay">${overlayHtml(st)}</div>
+        </div>
+        <div class="card-footer">${pillsHtml}</div>
+      `;
+      cardEls.set(it.id, card);
+      grid.appendChild(card);
+    }
+
+    block.appendChild(grid);
+    sectionEls.set(sec.key, block);
+    main.insertBefore(block, emptyEl);
+  }
+}
+
+function syncAllCardViews() {
+  for (const it of ITEMS) {
+    const st = state[it.id] || "";
+    const card = cardEls.get(it.id);
+    if (card) {
+      card.dataset.status = st;
+      card.querySelector(".status-overlay").innerHTML = overlayHtml(st);
+    }
+  }
+  if (activeModalId) updateModalStatus(state[activeModalId] || "");
+  updateStats();
+  applyFilters();
+  updateShareBanner();
+}
+
+function setStatus(id, st) {
+  const next = (state[id] === st) ? "" : st;
+  if (next) state[id] = next;
+  else delete state[id];
+
+  if (!isViewingShared) {
+    saveLocalState(state);
+  } else {
+    updateShareBanner();
+  }
+
+  const card = cardEls.get(id);
+  if (card) {
+    card.dataset.status = next;
+    card.querySelector(".status-overlay").innerHTML = overlayHtml(next);
+  }
+  if (activeModalId === id) {
+    updateModalStatus(next);
+  }
+  updateStats();
+  if (currentFilter !== "all") applyFilters();
+}
+
+function updateStats() {
+  const total = ITEMS.length;
+  const catCounts = { all: total, food: 0, animal: 0, unclaimed: 0 };
+  for (const it of ITEMS) {
+    if (catCounts[it.cat] !== undefined) catCounts[it.cat]++;
+  }
+  document.getElementById("cat-cnt-all").textContent = catCounts.all;
+  document.getElementById("cat-cnt-food").textContent = catCounts.food;
+  document.getElementById("cat-cnt-animal").textContent = catCounts.animal;
+  document.getElementById("cat-cnt-unclaimed").textContent = catCounts.unclaimed;
+
+  const scoped = currentCat === "all" ? ITEMS : ITEMS.filter(it => it.cat === currentCat);
+  const scopeTotal = scoped.length;
+  const counts = { owned: 0, buying: 0, unreleased: 0, unclaimed: 0, none: 0 };
+  for (const it of scoped) {
+    const st = state[it.id];
+    if (st && counts[st] !== undefined) counts[st]++;
+    else counts.none++;
+  }
+
+  document.getElementById("cnt-all").textContent = scopeTotal;
+  document.getElementById("cnt-owned").textContent = counts.owned;
+  document.getElementById("cnt-buying").textContent = counts.buying;
+  document.getElementById("cnt-unreleased").textContent = counts.unreleased;
+  document.getElementById("cnt-unclaimed").textContent = counts.unclaimed;
+  document.getElementById("cnt-none").textContent = counts.none;
+
+  const denom = Math.max(1, scopeTotal);
+  const pct = n => ((n / denom) * 100).toFixed(2) + "%";
+  document.getElementById("prog-owned").style.width = pct(counts.owned);
+  document.getElementById("prog-buying").style.width = pct(counts.buying);
+  document.getElementById("prog-unreleased").style.width = pct(counts.unreleased);
+  document.getElementById("prog-unclaimed").style.width = pct(counts.unclaimed);
+
+  let allOwned = 0, allMarked = 0;
+  for (const it of ITEMS) {
+    if (state[it.id]) {
+      allMarked++;
+      if (state[it.id] === "owned") allOwned++;
+    }
+  }
+  document.getElementById("summaryText").textContent =
+    `共 ${total} 款 · 已标 ${allMarked}（已拥有 ${allOwned}）${isViewingShared ? " · 分享预览中" : " · 自动保存"}`;
+}
+
+function applyFilters() {
+  const q = currentQuery.trim().toLowerCase();
+  let totalVisible = 0;
+
+  for (const sec of SECTIONS) {
+    const block = sectionEls.get(sec.key);
+    const secItems = ITEMS.filter(it => it.cat === sec.key);
+    let secVisible = 0;
+
+    if (currentCat !== "all" && currentCat !== sec.key) {
+      block.style.display = "none";
+      continue;
+    }
+
+    for (const it of secItems) {
+      const st = state[it.id] || "";
+      let okFilter = true;
+      if (currentFilter === "none") okFilter = (st === "");
+      else if (currentFilter !== "all") okFilter = (st === currentFilter);
+
+      let okQuery = true;
+      if (q) {
+        const hay = (it.num + " " + it.title + " " + it.note).toLowerCase();
+        okQuery = hay.includes(q);
+      }
+
+      const show = okFilter && okQuery;
+      const card = cardEls.get(it.id);
+      if (card) card.style.display = show ? "" : "none";
+      if (show) secVisible++;
+    }
+
+    block.style.display = secVisible > 0 ? "" : "none";
+    const badge = document.getElementById("sec-badge-" + sec.key);
+    if (badge) {
+      badge.textContent = secVisible === secItems.length
+        ? `共 ${secItems.length} 款`
+        : `显示 ${secVisible} / ${secItems.length} 款`;
+    }
+    totalVisible += secVisible;
+  }
+
+  document.getElementById("emptyState").style.display = totalVisible === 0 ? "block" : "none";
+}
+
+function openModal(id) {
+  const it = ITEMS.find(x => x.id === id);
+  if (!it) return;
+  activeModalId = id;
+  document.getElementById("modalNum").textContent = it.num;
+  document.getElementById("modalTitle").textContent = it.title;
+  document.getElementById("modalImg").src = it.img;
+  const noteEl = document.getElementById("modalNote");
+  if (it.note) {
+    noteEl.textContent = it.note;
+    noteEl.style.display = "";
+  } else {
+    noteEl.style.display = "none";
+  }
+  updateModalStatus(state[id] || "");
+  document.getElementById("modal").classList.add("open");
+}
+
+function updateModalStatus(st) {
+  document.getElementById("modalCard").dataset.status = st;
+  document.getElementById("modalOverlay").innerHTML = overlayHtml(st);
+}
+
+function closeModal() {
+  activeModalId = null;
+  document.getElementById("modal").classList.remove("open");
+}
+
+function openSyncModal() {
+  document.getElementById("shareUrlBox").value = buildShareUrl();
+  document.getElementById("importCodeBox").value = "";
+  document.getElementById("syncModal").classList.add("open");
+}
+
+function closeSyncModal() {
+  document.getElementById("syncModal").classList.remove("open");
+}
+
+async function prepareAndPrint() {
+  showToast("正在加载全部图片，请稍候…");
+  const imgs = Array.from(document.querySelectorAll(".card-art img"));
+  const waits = imgs.map(img => {
+    img.removeAttribute("loading");
+    if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+    return new Promise(resolve => {
+      const done = () => resolve();
+      img.addEventListener("load", done, { once: true });
+      img.addEventListener("error", done, { once: true });
+      setTimeout(done, 8000);
+    });
+  });
+  await Promise.all(waits);
+  setTimeout(() => window.print(), 100);
+}
+
+function initEvents() {
+  document.getElementById("modalFooter").innerHTML = createPillButtonsHtml();
+
+  document.getElementById("mainContainer").addEventListener("click", e => {
+    const pill = e.target.closest(".pill-btn");
+    if (pill) {
+      const card = pill.closest(".card");
+      if (card) setStatus(card.dataset.id, pill.dataset.st);
+      return;
+    }
+    const art = e.target.closest(".card-art");
+    if (art) openModal(art.dataset.open);
+  });
+
+  document.getElementById("modalFooter").addEventListener("click", e => {
+    const pill = e.target.closest(".pill-btn");
+    if (pill && activeModalId) setStatus(activeModalId, pill.dataset.st);
+  });
+
+  document.getElementById("modalClose").addEventListener("click", closeModal);
+  document.getElementById("modal").addEventListener("click", e => {
+    if (e.target.id === "modal") closeModal();
+  });
+
+  document.getElementById("btnShare").addEventListener("click", openSyncModal);
+  document.getElementById("syncClose").addEventListener("click", closeSyncModal);
+  document.getElementById("syncModal").addEventListener("click", e => {
+    if (e.target.id === "syncModal") closeSyncModal();
+  });
+
+  document.getElementById("btnCopyShareUrl").addEventListener("click", () => {
+    const url = buildShareUrl();
+    document.getElementById("shareUrlBox").value = url;
+    copyText(url, "已复制带进度的分享链接");
+  });
+
+  document.getElementById("btnCopyBlankUrl").addEventListener("click", () => {
+    copyText(getBasePageUrl(), "已复制空白打卡页链接");
+  });
+
+  document.getElementById("btnApplyCode").addEventListener("click", () => {
+    const raw = document.getElementById("importCodeBox").value;
+    const decoded = decodeStateCode(raw);
+    if (decoded === null) {
+      showToast("链接或进度码格式不正确");
+      return;
+    }
+    state = decoded;
+    isViewingShared = false;
+    clearHashFromUrl();
+    saveLocalState(state);
+    syncAllCardViews();
+    closeSyncModal();
+    showToast("进度导入成功，已保存到本机");
+  });
+
+  document.getElementById("btnAdoptShared").addEventListener("click", () => {
+    isViewingShared = false;
+    saveLocalState(state);
+    clearHashFromUrl();
+    updateShareBanner();
+    updateStats();
+    showToast("已保存为你的本地进度");
+  });
+
+  document.getElementById("btnExitShared").addEventListener("click", () => {
+    isViewingShared = false;
+    clearHashFromUrl();
+    state = loadLocalState();
+    syncAllCardViews();
+    showToast("已切回你自己的清单");
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      if (activeModalId) closeModal();
+      closeSyncModal();
+    }
+  });
+
+  document.getElementById("densityBar").addEventListener("click", e => {
+    const btn = e.target.closest(".density-btn");
+    if (!btn) return;
+    applyDensity(btn.dataset.density, true);
+  });
+
+  document.getElementById("catBar").addEventListener("click", e => {
+    const tab = e.target.closest(".cat-tab");
+    if (!tab) return;
+    currentCat = tab.dataset.cat;
+    document.querySelectorAll(".cat-tab").forEach(el => el.classList.toggle("active", el === tab));
+    updateStats();
+    applyFilters();
+  });
+
+  document.getElementById("filterBar").addEventListener("click", e => {
+    const chip = e.target.closest(".filter-chip");
+    if (!chip) return;
+    currentFilter = chip.dataset.filter;
+    document.querySelectorAll(".filter-chip").forEach(el => el.classList.toggle("active", el === chip));
+    applyFilters();
+  });
+
+  const searchInput = document.getElementById("searchInput");
+  const searchClear = document.getElementById("searchClear");
+  searchInput.addEventListener("input", () => {
+    currentQuery = searchInput.value;
+    searchClear.classList.toggle("show", currentQuery.length > 0);
+    applyFilters();
+  });
+  searchClear.addEventListener("click", () => {
+    searchInput.value = "";
+    currentQuery = "";
+    searchClear.classList.remove("show");
+    applyFilters();
+    searchInput.focus();
+  });
+
+  document.getElementById("btnPrint").addEventListener("click", prepareAndPrint);
+
+  document.getElementById("btnExportJson").addEventListener("click", () => {
+    const payload = { version: 2, updatedAt: new Date().toISOString(), status: state };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "茶稿打卡进度备份.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast("已导出 JSON 备份文件");
+  });
+
+  const fileInput = document.getElementById("fileImport");
+  document.getElementById("btnImportJson").addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", () => {
+    const f = fileInput.files && fileInput.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result));
+        const incoming = obj.status || obj;
+        if (incoming && typeof incoming === "object") {
+          state = {};
+          for (const [k, v] of Object.entries(incoming)) {
+            if (STATUS_META[v]) state[k] = v;
+          }
+          isViewingShared = false;
+          clearHashFromUrl();
+          saveLocalState(state);
+          syncAllCardViews();
+          closeSyncModal();
+          showToast("JSON 进度导入成功！");
+        }
+      } catch (err) {
+        showToast("文件格式不正确，导入失败");
+      }
+      fileInput.value = "";
+    };
+    reader.readAsText(f);
+  });
+
+  document.getElementById("btnClear").addEventListener("click", () => {
+    const count = Object.keys(state).length;
+    if (count === 0) {
+      showToast("当前还没有勾选记录");
+      return;
+    }
+    if (!confirm(`确定清空当前全部 ${count} 条已勾选状态吗？清空前可先点「分享 / 备份」保存进度链接。`)) return;
+    state = {};
+    if (!isViewingShared) saveLocalState(state);
+    syncAllCardViews();
+    showToast("已清空所有状态");
+  });
+}
+
+const DENSITY_KEY = "chagao_checklist_density_v1";
+function applyDensity(mode, save) {
+  const valid = (mode === "tiny" || mode === "compact" || mode === "comfort") ? mode : "compact";
+  document.body.dataset.density = valid;
+  document.querySelectorAll(".density-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.density === valid);
+  });
+  if (save) {
+    try { localStorage.setItem(DENSITY_KEY, valid); } catch (e) {}
+  }
+}
+
+let savedDensity = "compact";
+try { savedDensity = localStorage.getItem(DENSITY_KEY) || "compact"; } catch (e) {}
+applyDensity(savedDensity, false);
+loadInitialState();
+renderSections();
+initEvents();
+updateStats();
+applyFilters();
+</script>
+</body>
+</html>
