@@ -1,0 +1,72 @@
+name: Supabase Keep-Alive Ping
+
+on:
+  schedule:
+    # Run every 3 days at 03:17 UTC so Supabase Free Plan never pauses after 7 days of inactivity
+    - cron: "17 3 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ping Supabase sync_ping RPC
+        env:
+          SECRET_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SECRET_SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: |
+          node <<'EOF'
+          const fs = require("fs");
+
+          let url = (process.env.SECRET_SUPABASE_URL || "").trim();
+          let key = (process.env.SECRET_SUPABASE_KEY || "").trim();
+
+          if ((!url || !key) && fs.existsSync("sync-config.js")) {
+            const src = fs.readFileSync("sync-config.js", "utf8");
+            const urlMatch = src.match(/supabaseUrl\s*:\s*["']([^"']*)["']/);
+            const keyMatch = src.match(/supabaseKey\s*:\s*["']([^"']*)["']/);
+            if (!url && urlMatch) url = urlMatch[1].trim();
+            if (!key && keyMatch) key = keyMatch[1].trim();
+          }
+
+          url = url.replace(/\/+$/, "");
+
+          if (!url || !key) {
+            console.log("Supabase sync-config.js is not configured yet. Skipping keepalive ping.");
+            process.exit(0);
+          }
+
+          if (/service_role|sb_secret_/i.test(key)) {
+            console.error("Refusing to run with a secret/service_role key. Please use the public publishable/anon key.");
+            process.exit(1);
+          }
+
+          const headers = {
+            "Content-Type": "application/json",
+            "apikey": key
+          };
+          if (key.startsWith("eyJ") && key.split(".").length === 3) {
+            headers["Authorization"] = "Bearer " + key;
+          }
+
+          (async () => {
+            const endpoint = `${url}/rest/v1/rpc/sync_ping`;
+            const res = await fetch(endpoint, {
+              method: "POST",
+              headers,
+              body: "{}"
+            });
+            const text = await res.text();
+            if (!res.ok) {
+              console.error(`Keep-alive failed: HTTP ${res.status} - ${text}`);
+              process.exit(1);
+            }
+            console.log(`Keep-alive succeeded: HTTP ${res.status} - ${text}`);
+          })().catch(err => {
+            console.error("Keep-alive error:", err);
+            process.exit(1);
+          });
+          EOF

@@ -148,6 +148,86 @@
     flex-shrink: 0;
   }
   .btn-primary.has-unsaved .unsaved-dot { display: inline-block; }
+  .btn-primary.cloud-synced {
+    background: #EBF5F0;
+    border-color: #A7CEBC;
+    color: #1F4A3D;
+  }
+  .btn-primary.cloud-synced:hover {
+    background: #DFEFE7;
+    border-color: #8FC0AA;
+  }
+
+  /* Cloud Passphrase Sync Card inside Modal */
+  .cloud-panel {
+    background: #F4F9F6;
+    border: 1px solid #C3DDD0;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 14px;
+  }
+  .cloud-panel h3 {
+    margin: 0 0 6px;
+    font-size: 14px;
+    color: #1B4237;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .cloud-input-row {
+    display: flex;
+    gap: 7px;
+    margin-top: 8px;
+  }
+  .cloud-input {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 10px;
+    border: 1px solid #C5D5CD;
+    border-radius: 8px;
+    background: #FFFFFF;
+    font-size: 13px;
+    color: var(--title-txt);
+    outline: none;
+    font-family: inherit;
+  }
+  .cloud-input:focus { border-color: var(--owned-accent); }
+  .cloud-msg {
+    margin-top: 7px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #4F635B;
+    min-height: 0;
+  }
+  .cloud-msg.err { color: #B24040; }
+  .cloud-msg.ok { color: #1F5B48; }
+  .cloud-bound-meta {
+    font-size: 12.5px;
+    color: #244F43;
+    line-height: 1.55;
+    margin-bottom: 8px;
+  }
+  .cloud-conflict-box {
+    display: none;
+    margin-top: 10px;
+    padding: 10px 11px;
+    border-radius: 8px;
+    background: #FFF8EC;
+    border: 1px solid #E5C896;
+    color: #6B4817;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .cloud-conflict-box.show { display: block; }
+  .cloud-unconfigured {
+    font-size: 12px;
+    color: #6B5E52;
+    background: #FBF7F0;
+    border: 1px dashed #D7CBBF;
+    border-radius: 8px;
+    padding: 8px 10px;
+    line-height: 1.5;
+  }
 
   /* Gentle bottom backup reminder bar */
   .backup-tip-bar {
@@ -1095,7 +1175,7 @@
           <button type="button" class="density-btn active" data-density="compact" title="默认适中多图，清晰不糊">中图</button>
           <button type="button" class="density-btn" data-density="comfort" title="较大卡片，按钮更宽松">大图</button>
         </div>
-        <button class="btn btn-primary" id="btnShare" title="保存进度链接发给自己，防止清缓存或换手机丢失"><span class="unsaved-dot" aria-hidden="true"></span>保存进度</button>
+        <button class="btn btn-primary" id="btnShare" title="设置云端暗号自动保存防丢，或复制进度链接"><span class="unsaved-dot" aria-hidden="true"></span><span id="btnShareLabel">云端暗号</span></button>
         <button class="btn" id="btnExportImg" title="生成带大遮盖的打卡总览图，长按存相册或晒图">存打卡图</button>
         <button class="btn" id="btnPrint" title="导出带大状态遮盖的 A4 PDF">导出 PDF</button>
         <button class="btn btn-danger" id="btnClear" title="清空当前所有已勾选状态">清空</button>
@@ -1178,20 +1258,48 @@
 <div class="modal-backdrop" id="syncModal">
   <div class="modal-card">
     <div class="modal-hdr">
-      <div class="modal-title">保存与分享进度</div>
+      <div class="modal-title">云端同步与进度备份</div>
       <button class="modal-close" id="syncClose" aria-label="关闭">×</button>
     </div>
     <div class="sync-body">
-      <div class="sync-callout">
-        <strong>防丢说明：</strong>每次勾选都会自动存在本机，但<strong>微信清缓存 / 换浏览器 / 苹果手机超 7 天未打开</strong>可能会导致本机记录清空。<br>
-        ① <strong>最稳妥</strong>：点下方复制或转发专属链接，发给<strong>「文件传输助手」</strong>或存备忘录（注：微信「收藏」只定格收藏那一刻的进度，后续新勾选需重新保存）；<br>
-        ② <strong>最省事</strong>：点<strong>「存打卡图」</strong>存相册，每张图底部都自带<strong>恢复二维码</strong>，以后微信长按扫图就能还原进度继续编辑；<br>
-        ③ <strong>iPhone 推荐</strong>：在 Safari 点底部「分享 → 添加到主屏幕」，既好找又能避开 7 天自动清理。
+      <div class="cloud-panel" id="cloudPanel">
+        <h3>☁️ 自定义暗号 · 云端自动保存（推荐）</h3>
+        <div id="cloudUnconfiguredBox" class="cloud-unconfigured" style="display:none;">
+          云端暗号同步尚未开启（站长在仓库 <code>sync-config.js</code> 填入 Supabase 地址和公开 Key 后即自动启用）。目前可先使用下方进度链接或带二维码的打卡图留存进度。
+        </div>
+
+        <div id="cloudSetupBox">
+          <p class="sync-desc" style="margin-bottom:4px;">设一个好记的专属暗号（推荐<strong>「昵称 + 4位数字」</strong>，至少 6 位），绑定后<strong>每次勾选自动云端保存</strong>；换手机、清缓存或换浏览器时重输暗号即可 1 秒找回！</p>
+          <div class="cloud-input-row">
+            <input type="text" class="cloud-input" id="cloudPassInput" placeholder="如：芋泥波波0812（至少6位）" autocomplete="off" maxlength="48">
+            <button type="button" class="btn btn-primary" id="btnCloudConnect">绑定 / 找回</button>
+          </div>
+          <div class="cloud-msg" id="cloudSetupMsg"></div>
+        </div>
+
+        <div id="cloudBoundBox" style="display:none;">
+          <div class="cloud-bound-meta" id="cloudBoundMeta"></div>
+          <div class="sync-row" style="margin-top:6px;">
+            <button type="button" class="btn btn-primary" id="btnCloudSyncNow">立即同步</button>
+            <button type="button" class="btn" id="btnCloudSwitch">更换暗号</button>
+            <button type="button" class="btn btn-danger" id="btnCloudUnbind">解绑本机</button>
+          </div>
+          <div class="cloud-msg" id="cloudBoundMsg"></div>
+        </div>
+
+        <div class="cloud-conflict-box" id="cloudConflictBox">
+          <div id="cloudConflictText"></div>
+          <div class="sync-row" style="margin-top:8px;">
+            <button type="button" class="btn btn-primary" id="btnCloudUseRemote">这是我的，加载云端进度</button>
+            <button type="button" class="btn" id="btnCloudForceLocal">用本机进度覆盖云端</button>
+            <button type="button" class="btn" id="btnCloudCancelConflict">不是我的，换个暗号</button>
+          </div>
+        </div>
       </div>
 
       <div class="sync-section">
         <h3>1. 复制 / 转发「我的专属进度链接」</h3>
-        <p class="sync-desc">进度直接编在网址里，不依赖服务器、永不过期；发给好友可让对方预览你的打卡图（不会覆盖对方记录）。</p>
+        <p class="sync-desc">不想设暗号也可以直接把进度编在网址里发给「文件传输助手」或好友预览（不会覆盖对方记录）。</p>
         <textarea class="sync-textarea" id="shareUrlBox" readonly></textarea>
         <div class="sync-row">
           <button class="btn btn-primary" id="btnCopyShareUrl">一键复制我的进度链接</button>
@@ -1264,9 +1372,9 @@
 
 <!-- Gentle backup reminder bar -->
 <div class="backup-tip-bar" id="backupTipBar">
-  <span>已暂存本机 · 防清缓存或换浏览器丢失，建议保存进度链接或存带二维码的打卡图</span>
+  <span id="backupTipText">已暂存本机 · 设个「云端暗号」自动防丢，关网页、清缓存或换手机都能找回</span>
   <div class="backup-tip-actions">
-    <button type="button" class="backup-tip-btn" id="btnTipSave">去备份</button>
+    <button type="button" class="backup-tip-btn" id="btnTipSave">去设置</button>
     <button type="button" class="backup-tip-close" id="btnTipClose" aria-label="关闭提示">×</button>
   </div>
 </div>
@@ -1275,6 +1383,8 @@
 
 <script src="items.js?v=290_s3"></script>
 <script src="qrcode.js?v=1"></script>
+<script src="sync-config.js?v=1"></script>
+<script src="cloud-sync.js?v=1"></script>
 <script>
 const ITEMS = window.CHAGAO_ITEMS || [];
 
@@ -1301,6 +1411,7 @@ const LAST_BACKUP_CODE_KEY = "chagao_checklist_last_backup_v2";
 const TIP_DISMISSED_AT_KEY = "chagao_checklist_tip_dismissed_at_v2";
 const UNDO_KEY = "chagao_checklist_undo_v1";
 const ENV_DISMISSED_KEY = "chagao_env_banner_dismissed_v1";
+const CLOUD_BIND_KEY = "chagao_checklist_cloud_v1";
 const COOKIE_NAME = "chagao_s2";
 const IDB_NAME = "chagao_checklist_db";
 const IDB_STORE = "kv";
@@ -1374,6 +1485,14 @@ let activeModalId = null;
 let lastExportDataUrl = "";
 let lastExportFilename = "茶稿打卡总览图.jpg";
 let undoSnapshot = null;
+let cloudBind = null; // { hash, masked, rev, lastSyncedCode, lastSyncedAt }
+let cloudSyncStatus = "idle"; // "idle" | "syncing" | "synced" | "dirty" | "error" | "conflict"
+let cloudPushTimer = null;
+let cloudPushInFlight = false;
+let cloudPendingResync = false;
+let cloudLastPullAt = 0;
+let cloudConflict = null; // { mode: "bind" | "sync", candidate: { hash, masked }, remote: { state_code, marked_count, owned_count, rev, updated_at } }
+let cloudSwitching = false;
 const cardEls = new Map();
 const sectionEls = new Map();
 
@@ -1436,26 +1555,39 @@ function openProgressDB() {
   });
 }
 
-async function saveToIndexedDB(record) {
+async function saveToIndexedDB(record, key) {
   const db = await openProgressDB();
   if (!db) return;
   try {
     await new Promise(resolve => {
       const tx = db.transaction(IDB_STORE, "readwrite");
-      tx.objectStore(IDB_STORE).put(record, "progress");
+      tx.objectStore(IDB_STORE).put(record, key || "progress");
       tx.oncomplete = () => resolve();
       tx.onerror = () => resolve();
     });
   } catch (e) {}
 }
 
-async function loadFromIndexedDB() {
+async function deleteFromIndexedDB(key) {
+  const db = await openProgressDB();
+  if (!db) return;
+  try {
+    await new Promise(resolve => {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch (e) {}
+}
+
+async function loadFromIndexedDB(key) {
   const db = await openProgressDB();
   if (!db) return null;
   try {
     return await new Promise(resolve => {
       const tx = db.transaction(IDB_STORE, "readonly");
-      const req = tx.objectStore(IDB_STORE).get("progress");
+      const req = tx.objectStore(IDB_STORE).get(key || "progress");
       req.onsuccess = () => resolve(req.result || null);
       req.onerror = () => resolve(null);
     });
@@ -1569,9 +1701,385 @@ function syncUrlHash() {
   } catch (e) {}
 }
 
+function isCloudEnabled() {
+  return Boolean(window.ChagaoCloud && window.ChagaoCloud.isConfigured());
+}
+
+function isCloudBound() {
+  return Boolean(isCloudEnabled() && cloudBind && cloudBind.hash);
+}
+
+function isCloudDirty() {
+  if (!isCloudBound() || isViewingShared) return false;
+  return encodeStateCode(state) !== (cloudBind.lastSyncedCode || "");
+}
+
+function countStateSummary(stObj) {
+  let marked = 0, owned = 0;
+  for (const v of Object.values(stObj || {})) {
+    if (STATUS_META[v]) {
+      marked++;
+      if (v === "owned") owned++;
+    }
+  }
+  return { marked, owned };
+}
+
+function loadCloudBindSync() {
+  try {
+    const raw = localStorage.getItem(CLOUD_BIND_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.hash === "string" && /^[0-9a-f]{64}$/.test(parsed.hash)) {
+        return {
+          hash: parsed.hash,
+          masked: String(parsed.masked || "已绑定暗号"),
+          rev: Number.isFinite(parsed.rev) ? parsed.rev : 1,
+          lastSyncedCode: String(parsed.lastSyncedCode || ""),
+          lastSyncedAt: String(parsed.lastSyncedAt || "")
+        };
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+
+function persistCloudBind(bindObj) {
+  cloudBind = bindObj || null;
+  if (cloudBind) {
+    try { localStorage.setItem(CLOUD_BIND_KEY, JSON.stringify(cloudBind)); } catch (e) {}
+    saveToIndexedDB(cloudBind, "cloud_bind");
+  } else {
+    try { localStorage.removeItem(CLOUD_BIND_KEY); } catch (e) {}
+    deleteFromIndexedDB("cloud_bind");
+  }
+}
+
+function setCloudMessage(targetId, text, kind) {
+  const el = document.getElementById(targetId);
+  if (!el) return;
+  el.textContent = text || "";
+  el.classList.remove("err", "ok");
+  if (kind === "err" || kind === "ok") el.classList.add(kind);
+}
+
+function renderCloudModalUI() {
+  const uncfg = document.getElementById("cloudUnconfiguredBox");
+  const setupBox = document.getElementById("cloudSetupBox");
+  const boundBox = document.getElementById("cloudBoundBox");
+  const conflictBox = document.getElementById("cloudConflictBox");
+  const metaEl = document.getElementById("cloudBoundMeta");
+  const forceBtn = document.getElementById("btnCloudForceLocal");
+  const cancelBtn = document.getElementById("btnCloudCancelConflict");
+
+  if (!isCloudEnabled()) {
+    if (uncfg) uncfg.style.display = "";
+    if (setupBox) setupBox.style.display = "none";
+    if (boundBox) boundBox.style.display = "none";
+    if (conflictBox) conflictBox.classList.remove("show");
+    return;
+  }
+
+  if (uncfg) uncfg.style.display = "none";
+
+  const showBound = Boolean(cloudBind && cloudBind.hash && !cloudSwitching);
+  if (setupBox) setupBox.style.display = showBound ? "none" : "";
+  if (boundBox) boundBox.style.display = showBound ? "" : "none";
+
+  if (showBound && metaEl) {
+    const timeStr = window.ChagaoCloud.formatCloudTime(cloudBind.lastSyncedAt) || "刚刚";
+    let statusTxt = "已同步";
+    if (cloudSyncStatus === "syncing") statusTxt = "同步中…";
+    else if (cloudSyncStatus === "conflict") statusTxt = "发现多设备冲突，请在下方确认";
+    else if (cloudSyncStatus === "error") statusTxt = "网络波动待重试（本机已保存）";
+    else if (isCloudDirty()) statusTxt = "等待上传…";
+    metaEl.innerHTML =
+      `已绑定暗号：<strong>${escapeHtml(cloudBind.masked)}</strong><br>` +
+      `状态：<strong>${escapeHtml(statusTxt)}</strong> · 最近同步：${escapeHtml(timeStr)}<br>` +
+      `<span style="font-size:11.5px;color:#5A6D65;">每次勾选都会自动静默保存到云端，换手机/清缓存后重输同一暗号即可找回。</span>`;
+  }
+
+  if (conflictBox) {
+    if (cloudConflict && cloudConflict.remote) {
+      const rem = cloudConflict.remote;
+      const remTime = window.ChagaoCloud.formatCloudTime(rem.updated_at) || "未知时间";
+      const localCnt = Object.keys(state).length;
+      const textEl = document.getElementById("cloudConflictText");
+      if (cloudConflict.mode === "bind") {
+        textEl.innerHTML =
+          `<strong>云端已有这个暗号的记录</strong>（已标 <strong>${rem.marked_count}</strong> 款，已拥有 ${rem.owned_count} 款，最近更新：${escapeHtml(remTime)}）。<br>` +
+          `为防撞暗号覆盖别人，请确认这是否是你自己的进度：`;
+        cancelBtn.textContent = "不是我的，换个暗号";
+      } else {
+        textEl.innerHTML =
+          `<strong>检测到另一台设备更新了云端进度</strong>（云端已标 <strong>${rem.marked_count}</strong> 款，更新于 ${escapeHtml(remTime)}；你当前本机已标 <strong>${localCnt}</strong> 款）。<br>` +
+          `请选择要保留哪一份进度：`;
+        cancelBtn.textContent = "暂不处理";
+      }
+      if (forceBtn) {
+        const showForce = localCnt > 0 && rem.state_code !== encodeStateCode(state);
+        forceBtn.style.display = showForce ? "" : "none";
+        forceBtn.textContent = `用本机进度（${localCnt}款）覆盖云端`;
+      }
+      conflictBox.classList.add("show");
+    } else {
+      conflictBox.classList.remove("show");
+    }
+  }
+}
+
+function scheduleCloudPush(delayMs) {
+  if (!isCloudBound() || isViewingShared) return;
+  if (cloudConflict && cloudConflict.mode === "sync") return;
+  clearTimeout(cloudPushTimer);
+  cloudSyncStatus = "dirty";
+  updateBackupIndicators();
+  updateStats();
+  const wait = delayMs === undefined ? 1200 : delayMs;
+  if (wait <= 0) {
+    flushCloudPush();
+  } else {
+    cloudPushTimer = setTimeout(() => { flushCloudPush(); }, wait);
+  }
+}
+
+async function flushCloudPush(options) {
+  const opts = options || {};
+  clearTimeout(cloudPushTimer);
+  cloudPushTimer = null;
+  if (!isCloudBound() || isViewingShared) return;
+  if (cloudConflict && cloudConflict.mode === "sync" && !opts.force) return;
+
+  const curCode = encodeStateCode(state);
+  if (!opts.force && curCode === (cloudBind.lastSyncedCode || "")) {
+    cloudSyncStatus = "synced";
+    updateBackupIndicators();
+    updateStats();
+    return;
+  }
+
+  if (cloudPushInFlight && !opts.keepalive) {
+    cloudPendingResync = true;
+    return;
+  }
+
+  const { marked, owned } = countStateSummary(state);
+  const expectedRev = opts.force ? null : (cloudBind.rev || 1);
+
+  if (opts.keepalive) {
+    // Fire-and-forget keepalive save on tab hide/close so the final click still reaches Supabase.
+    // If the page stays alive (e.g. switching apps and returning), update rev/lastSyncedCode on resolve.
+    window.ChagaoCloud.save(cloudBind.hash, curCode, marked, owned, expectedRev, { keepalive: true })
+      .then(res => {
+        if (res && res.ok && cloudBind) {
+          persistCloudBind({
+            ...cloudBind,
+            rev: res.rev,
+            lastSyncedCode: curCode,
+            lastSyncedAt: res.updated_at || new Date().toISOString()
+          });
+          if (encodeStateCode(state) === curCode) {
+            cloudSyncStatus = "synced";
+            try { localStorage.setItem(LAST_BACKUP_CODE_KEY, curCode); } catch (e) {}
+            updateBackupIndicators();
+            updateStats();
+          }
+        }
+      })
+      .catch(() => {});
+    return;
+  }
+
+  cloudPushInFlight = true;
+  cloudSyncStatus = "syncing";
+  updateBackupIndicators();
+  renderCloudModalUI();
+
+  try {
+    const res = await window.ChagaoCloud.save(cloudBind.hash, curCode, marked, owned, expectedRev);
+    if (res && res.ok) {
+      persistCloudBind({
+        ...cloudBind,
+        rev: res.rev,
+        lastSyncedCode: curCode,
+        lastSyncedAt: res.updated_at || new Date().toISOString()
+      });
+      cloudConflict = null;
+      cloudSyncStatus = "synced";
+      try { localStorage.setItem(LAST_BACKUP_CODE_KEY, curCode); } catch (e) {}
+      setCloudMessage("cloudBoundMsg", "已同步到云端", "ok");
+    } else if (res && res.conflict && res.existing) {
+      cloudConflict = { mode: "sync", candidate: { hash: cloudBind.hash, masked: cloudBind.masked }, remote: res.existing };
+      cloudSyncStatus = "conflict";
+      showToast("另一台设备更新了云端进度，请点「☁️ 待处理冲突」选择保留哪份", { duration: 4200 });
+    } else {
+      cloudSyncStatus = "error";
+    }
+  } catch (err) {
+    cloudSyncStatus = "error";
+  } finally {
+    cloudPushInFlight = false;
+    updateBackupIndicators();
+    updateStats();
+    renderCloudModalUI();
+    if (cloudPendingResync) {
+      cloudPendingResync = false;
+      if (isCloudDirty() && cloudSyncStatus !== "conflict") {
+        scheduleCloudPush(400);
+      }
+    }
+  }
+}
+
+async function syncWithCloud(manual) {
+  if (!isCloudBound() || isViewingShared) return;
+  const now = Date.now();
+  if (!manual && now - cloudLastPullAt < 15000) return;
+  cloudLastPullAt = now;
+
+  if (isCloudDirty()) {
+    await flushCloudPush();
+    if (manual && cloudSyncStatus === "synced") showToast("☁️ 已将本机最新进度同步到云端");
+    return;
+  }
+
+  cloudSyncStatus = "syncing";
+  updateBackupIndicators();
+  renderCloudModalUI();
+
+  try {
+    const res = await window.ChagaoCloud.load(cloudBind.hash);
+    if (res && res.found) {
+      const curCode = encodeStateCode(state);
+      if (res.state_code === curCode) {
+        persistCloudBind({
+          ...cloudBind,
+          rev: res.rev,
+          lastSyncedCode: curCode,
+          lastSyncedAt: res.updated_at || cloudBind.lastSyncedAt || new Date().toISOString()
+        });
+        cloudConflict = null;
+        cloudSyncStatus = "synced";
+        if (manual) {
+          setCloudMessage("cloudBoundMsg", "云端与本机一致，已是最新进度", "ok");
+          showToast("☁️ 已是最新进度");
+        }
+      } else if (!isCloudDirty() && (res.rev >= (cloudBind.rev || 0) || Object.keys(state).length === 0)) {
+        const decoded = decodeStateCode(res.state_code);
+        if (decoded) {
+          state = decoded;
+          saveLocalState(state);
+          syncUrlHash();
+          persistCloudBind({
+            ...cloudBind,
+            rev: res.rev,
+            lastSyncedCode: res.state_code,
+            lastSyncedAt: res.updated_at || new Date().toISOString()
+          });
+          try { localStorage.setItem(LAST_BACKUP_CODE_KEY, res.state_code); } catch (e) {}
+          cloudConflict = null;
+          cloudSyncStatus = "synced";
+          syncAllCardViews();
+          setCloudMessage("cloudBoundMsg", `已拉取云端最新进度（已标 ${Object.keys(state).length} 款）`, "ok");
+          showToast(`☁️ 已自动同步云端最新进度（已标 ${Object.keys(state).length} 款）`);
+        }
+      } else {
+        cloudConflict = { mode: "sync", candidate: { hash: cloudBind.hash, masked: cloudBind.masked }, remote: res };
+        cloudSyncStatus = "conflict";
+        if (manual) showToast("检测到云端与本机不一致，请在弹窗中选择保留哪份", { duration: 3600 });
+      }
+    } else {
+      // Cloud record missing (e.g., reset): push local cleanly if non-empty
+      if (Object.keys(state).length > 0) {
+        await flushCloudPush({ force: true });
+      } else {
+        cloudSyncStatus = "synced";
+      }
+    }
+  } catch (err) {
+    cloudSyncStatus = "error";
+    if (manual) {
+      setCloudMessage("cloudBoundMsg", "连接云端失败，请检查网络稍后重试（本机进度安全）", "err");
+      showToast("云端连接失败，已安全保存在本机");
+    }
+  } finally {
+    updateBackupIndicators();
+    updateStats();
+    renderCloudModalUI();
+  }
+}
+
+async function handleCloudConnect() {
+  if (!isCloudEnabled()) {
+    showToast("云端同步尚未配置");
+    return;
+  }
+  const input = document.getElementById("cloudPassInput");
+  const btn = document.getElementById("btnCloudConnect");
+  const v = window.ChagaoCloud.validatePassphrase(input ? input.value : "");
+  if (!v.ok) {
+    setCloudMessage("cloudSetupMsg", v.reason, "err");
+    return;
+  }
+
+  cloudConflict = null;
+  renderCloudModalUI();
+  setCloudMessage("cloudSetupMsg", "正在连接云端查询暗号…");
+  if (btn) btn.disabled = true;
+
+  try {
+    const loaded = await window.ChagaoCloud.load(v.hash);
+    if (loaded && loaded.found) {
+      // Cloud already has a record for this passphrase -> confirm before overwriting/loading!
+      cloudConflict = { mode: "bind", candidate: { hash: v.hash, masked: v.masked }, remote: loaded };
+      setCloudMessage("cloudSetupMsg", "");
+      renderCloudModalUI();
+      return;
+    }
+
+    // Brand-new passphrase -> create atomically with expected_rev = 0
+    const curCode = encodeStateCode(state);
+    const { marked, owned } = countStateSummary(state);
+    const saved = await window.ChagaoCloud.save(v.hash, curCode, marked, owned, 0);
+    if (saved && saved.ok) {
+      cloudSwitching = false;
+      cloudConflict = null;
+      persistCloudBind({
+        hash: v.hash,
+        masked: v.masked,
+        rev: saved.rev,
+        lastSyncedCode: curCode,
+        lastSyncedAt: saved.updated_at || new Date().toISOString()
+      });
+      cloudSyncStatus = "synced";
+      try { localStorage.setItem(LAST_BACKUP_CODE_KEY, curCode); } catch (e) {}
+      if (input) input.value = "";
+      setCloudMessage("cloudSetupMsg", "");
+      setCloudMessage("cloudBoundMsg", "暗号绑定成功，已开启自动云端保存！", "ok");
+      updateBackupIndicators();
+      updateStats();
+      renderCloudModalUI();
+      showToast(`☁️ 暗号已绑定，${marked > 0 ? `当前 ${marked} 款已存云端，` : ""}以后勾选自动保存！`, { duration: 3200 });
+    } else if (saved && saved.conflict && saved.existing) {
+      cloudConflict = { mode: "bind", candidate: { hash: v.hash, masked: v.masked }, remote: saved.existing };
+      setCloudMessage("cloudSetupMsg", "");
+      renderCloudModalUI();
+    } else {
+      setCloudMessage("cloudSetupMsg", "云端保存失败，请稍后重试", "err");
+    }
+  } catch (err) {
+    setCloudMessage("cloudSetupMsg", "连接云端失败，请检查网络或稍后再试（本机记录安全不受影响）", "err");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 function hasUnbackedChanges() {
   const count = Object.keys(state).length;
   if (count === 0 || isViewingShared) return false;
+  if (isCloudBound()) {
+    return isCloudDirty() || cloudSyncStatus === "error" || cloudSyncStatus === "conflict";
+  }
   let lastBacked = "";
   try { lastBacked = localStorage.getItem(LAST_BACKUP_CODE_KEY) || ""; } catch (e) {}
   return encodeStateCode(state) !== lastBacked;
@@ -1589,10 +2097,49 @@ function markBackedUp() {
 
 function updateBackupIndicators() {
   const btn = document.getElementById("btnShare");
+  const label = document.getElementById("btnShareLabel");
   const tipBar = document.getElementById("backupTipBar");
+  const tipText = document.getElementById("backupTipText");
+  const tipBtn = document.getElementById("btnTipSave");
   if (!btn) return;
+
   const count = Object.keys(state).length;
+  const cloudReady = isCloudEnabled();
+  const bound = isCloudBound();
   const unsaved = hasUnbackedChanges();
+
+  btn.classList.remove("cloud-synced");
+  if (bound) {
+    if (cloudSyncStatus === "conflict") {
+      if (label) label.textContent = "☁️ 待处理冲突";
+      btn.classList.add("has-unsaved");
+    } else if (cloudSyncStatus === "syncing") {
+      if (label) label.textContent = "☁️ 同步中…";
+      btn.classList.remove("has-unsaved");
+    } else if (cloudSyncStatus === "error") {
+      if (label) label.textContent = "☁️ 待重试";
+      btn.classList.add("has-unsaved");
+    } else if (isCloudDirty()) {
+      if (label) label.textContent = "☁️ 待同步";
+      btn.classList.add("has-unsaved");
+    } else {
+      if (label) label.textContent = "☁️ 已同步";
+      btn.classList.remove("has-unsaved");
+      btn.classList.add("cloud-synced");
+    }
+    btn.title = `已绑定云端暗号（${cloudBind.masked}），勾选自动保存`;
+    if (tipBar) tipBar.classList.remove("show");
+    return;
+  }
+
+  if (label) label.textContent = cloudReady ? "☁️ 云端暗号" : "保存进度";
+  if (tipText) {
+    tipText.textContent = cloudReady
+      ? "已暂存本机 · 设个「云端暗号」自动防丢，关网页、清缓存或换手机都能找回"
+      : "已暂存本机 · 防清缓存或换浏览器丢失，建议保存进度链接或存带二维码的打卡图";
+  }
+  if (tipBtn) tipBtn.textContent = cloudReady ? "去设置" : "去备份";
+
   btn.classList.toggle("has-unsaved", unsaved);
 
   if (!unsaved || count < 3) {
@@ -1741,19 +2288,33 @@ function loadInitialState() {
 }
 
 async function tryRestoreFromIndexedDB() {
-  if (isViewingShared || userHasInteracted || Object.keys(state).length > 0) return;
-  const rec = await loadFromIndexedDB();
-  if (!rec || !rec.code || userHasInteracted || isViewingShared || Object.keys(state).length > 0) return;
-  const decoded = decodeStateCode(rec.code);
-  if (!decoded || Object.keys(decoded).length === 0) return;
-  state = decoded;
-  if (typeof rec.updatedAt === "number" && rec.updatedAt > 0) localUpdatedAt = rec.updatedAt;
-  if (Array.isArray(rec.historyCodes)) localHistoryCodes = rec.historyCodes.slice(-25);
-  saveLocalState(state, { updatedAt: localUpdatedAt || Date.now() });
-  syncUrlHash();
-  syncAllCardViews();
-  updateBackupIndicators();
-  showToast(`已自动从本机备份恢复 ${Object.keys(state).length} 条记录`);
+  if (!cloudBind && isCloudEnabled()) {
+    const savedBind = await loadFromIndexedDB("cloud_bind");
+    if (savedBind && typeof savedBind.hash === "string" && /^[0-9a-f]{64}$/.test(savedBind.hash)) {
+      persistCloudBind(savedBind);
+      updateBackupIndicators();
+      updateStats();
+    }
+  }
+  if (!isViewingShared && !userHasInteracted && Object.keys(state).length === 0) {
+    const rec = await loadFromIndexedDB("progress");
+    if (rec && rec.code && !userHasInteracted && !isViewingShared && Object.keys(state).length === 0) {
+      const decoded = decodeStateCode(rec.code);
+      if (decoded && Object.keys(decoded).length > 0) {
+        state = decoded;
+        if (typeof rec.updatedAt === "number" && rec.updatedAt > 0) localUpdatedAt = rec.updatedAt;
+        if (Array.isArray(rec.historyCodes)) localHistoryCodes = rec.historyCodes.slice(-25);
+        saveLocalState(state, { updatedAt: localUpdatedAt || Date.now() });
+        syncUrlHash();
+        syncAllCardViews();
+        updateBackupIndicators();
+        showToast(`已自动从本机备份恢复 ${Object.keys(state).length} 条记录`);
+      }
+    }
+  }
+  if (isCloudBound() && !isViewingShared) {
+    syncWithCloud(false);
+  }
 }
 
 function updateShareBanner() {
@@ -1834,6 +2395,7 @@ function performUndo() {
   syncUrlHash();
   syncAllCardViews();
   updateBackupIndicators();
+  scheduleCloudPush(0);
   showToast(`已撤销，恢复了之前的 ${Object.keys(state).length} 条记录`);
 }
 
@@ -2060,6 +2622,7 @@ function setStatus(id, st) {
 
   saveLocalState(state);
   syncUrlHash();
+  scheduleCloudPush(1200);
   updateBackupIndicators();
   if (justAutoAdopted || !isViewingShared) {
     updateShareBanner();
@@ -2120,7 +2683,12 @@ function updateStats() {
   }
   let suffix = " · 本机自动暂存";
   if (isViewingShared) suffix = " · 链接预览中";
-  else if (allMarked > 0 && !hasUnbackedChanges()) suffix = " · 已备份";
+  else if (isCloudBound()) {
+    if (cloudSyncStatus === "conflict") suffix = " · 云端待确认";
+    else if (cloudSyncStatus === "error") suffix = " · 本机已存（云端待重试）";
+    else if (cloudSyncStatus === "syncing" || isCloudDirty()) suffix = " · 云端同步中";
+    else suffix = " · 云端自动保存";
+  } else if (allMarked > 0 && !hasUnbackedChanges()) suffix = " · 已备份";
   document.getElementById("summaryText").textContent =
     `共 ${total} 款 · 已标 ${allMarked}（已拥有 ${allOwned}）${suffix}`;
 }
@@ -2215,11 +2783,16 @@ function openSyncModal() {
   if (nativeBtn) {
     nativeBtn.style.display = (typeof navigator.share === "function") ? "" : "none";
   }
+  setCloudMessage("cloudSetupMsg", "");
+  setCloudMessage("cloudBoundMsg", "");
+  renderCloudModalUI();
   refreshSyncQrIfVisible();
   document.getElementById("syncModal").classList.add("open");
 }
 
 function closeSyncModal() {
+  cloudSwitching = false;
+  if (cloudConflict && cloudConflict.mode === "bind") cloudConflict = null;
   document.getElementById("syncModal").classList.remove("open");
 }
 
@@ -2268,6 +2841,105 @@ function initEvents() {
   document.getElementById("syncClose").addEventListener("click", closeSyncModal);
   document.getElementById("syncModal").addEventListener("click", e => {
     if (e.target.id === "syncModal") closeSyncModal();
+  });
+
+  // Cloud Passphrase Sync events
+  document.getElementById("btnCloudConnect").addEventListener("click", handleCloudConnect);
+  document.getElementById("cloudPassInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleCloudConnect();
+    }
+  });
+  document.getElementById("btnCloudSyncNow").addEventListener("click", () => syncWithCloud(true));
+  document.getElementById("btnCloudSwitch").addEventListener("click", () => {
+    cloudSwitching = true;
+    cloudConflict = null;
+    setCloudMessage("cloudSetupMsg", "输入新的或已有的暗号即可切换（原暗号云端数据不会被删除）");
+    renderCloudModalUI();
+    const inp = document.getElementById("cloudPassInput");
+    if (inp) { inp.value = ""; inp.focus(); }
+  });
+  document.getElementById("btnCloudUnbind").addEventListener("click", () => {
+    if (!confirm("确定在本机解绑云端暗号吗？解绑后本机和云端已存的进度都不会删除，只是不再自动同步。")) return;
+    clearTimeout(cloudPushTimer);
+    persistCloudBind(null);
+    cloudConflict = null;
+    cloudSwitching = false;
+    cloudSyncStatus = "idle";
+    updateBackupIndicators();
+    updateStats();
+    renderCloudModalUI();
+    showToast("已在本机解绑云端暗号");
+  });
+  document.getElementById("btnCloudUseRemote").addEventListener("click", () => {
+    if (!cloudConflict || !cloudConflict.remote || !cloudConflict.candidate) return;
+    const { candidate, remote } = cloudConflict;
+    const decoded = decodeStateCode(remote.state_code);
+    if (!decoded) {
+      showToast("云端进度解析失败");
+      return;
+    }
+    const prevLocal = loadLocalState();
+    const hadPrev = Object.keys(prevLocal).length > 0 && encodeStateCode(prevLocal) !== remote.state_code;
+    if (hadPrev) saveUndoSnapshot(prevLocal, "加载云端前的进度");
+    state = decoded;
+    isViewingShared = false;
+    sharedModeKind = "";
+    pendingSharedState = null;
+    cloudSwitching = false;
+    cloudConflict = null;
+    saveLocalState(state);
+    syncUrlHash();
+    persistCloudBind({
+      hash: candidate.hash,
+      masked: candidate.masked,
+      rev: remote.rev,
+      lastSyncedCode: remote.state_code,
+      lastSyncedAt: remote.updated_at || new Date().toISOString()
+    });
+    cloudSyncStatus = "synced";
+    try { localStorage.setItem(LAST_BACKUP_CODE_KEY, remote.state_code); } catch (e) {}
+    syncAllCardViews();
+    updateBackupIndicators();
+    closeSyncModal();
+    showToast(
+      `☁️ 已恢复云端进度（已标 ${Object.keys(state).length} 款），后续勾选自动同步`,
+      hadPrev ? { actionLabel: "撤销", onAction: performUndo } : undefined
+    );
+  });
+  document.getElementById("btnCloudForceLocal").addEventListener("click", async () => {
+    if (!cloudConflict || !cloudConflict.candidate) return;
+    const { candidate } = cloudConflict;
+    const prevBind = cloudBind;
+    persistCloudBind({
+      hash: candidate.hash,
+      masked: candidate.masked,
+      rev: cloudConflict.remote ? cloudConflict.remote.rev : 1,
+      lastSyncedCode: "",
+      lastSyncedAt: ""
+    });
+    cloudSwitching = false;
+    cloudConflict = null;
+    await flushCloudPush({ force: true });
+    if (cloudSyncStatus === "synced") {
+      closeSyncModal();
+      showToast(`☁️ 已用本机进度（${Object.keys(state).length} 款）更新云端，后续自动同步`);
+    } else if (prevBind) {
+      persistCloudBind(prevBind);
+      renderCloudModalUI();
+      showToast("覆盖云端失败，请检查网络稍后重试");
+    }
+  });
+  document.getElementById("btnCloudCancelConflict").addEventListener("click", () => {
+    const mode = cloudConflict ? cloudConflict.mode : "";
+    cloudConflict = null;
+    if (mode === "bind") {
+      const inp = document.getElementById("cloudPassInput");
+      if (inp) { inp.value = ""; inp.focus(); }
+      setCloudMessage("cloudSetupMsg", "请换一个更独特的暗号（如：昵称 + 生日或幸运数字）");
+    }
+    renderCloudModalUI();
   });
 
   const envClose = document.getElementById("btnEnvClose");
@@ -2378,6 +3050,7 @@ function initEvents() {
     syncUrlHash();
     markBackedUp();
     syncAllCardViews();
+    scheduleCloudPush(0);
     closeSyncModal();
     showToast(
       `进度导入成功（已标 ${Object.keys(state).length} 款），已保存到本机`,
@@ -2408,8 +3081,9 @@ function initEvents() {
     markBackedUp();
     updateShareBanner();
     updateStats();
+    scheduleCloudPush(0);
     showToast(
-      "已保存到本机，之后记得定期复制链接或存打卡图防丢",
+      isCloudBound() ? "已保存到本机并同步到云端" : "已保存到本机，之后记得设个云端暗号或存打卡图防丢",
       hadPrev ? { actionLabel: "撤销", onAction: performUndo } : undefined
     );
   });
@@ -2440,21 +3114,42 @@ function initEvents() {
   });
 
   window.addEventListener("beforeunload", e => {
-    if (!isViewingShared && Object.keys(state).length >= 3 && hasUnbackedChanges()) {
+    if (!isViewingShared && Object.keys(state).length >= 3) {
       saveLocalState(state, { updatedAt: localUpdatedAt || Date.now() });
-      e.preventDefault();
-      e.returnValue = "";
+      if (isCloudBound()) {
+        if (isCloudDirty()) flushCloudPush({ keepalive: true });
+        if (cloudSyncStatus === "error" || cloudSyncStatus === "conflict") {
+          e.preventDefault();
+          e.returnValue = "";
+        }
+      } else if (hasUnbackedChanges()) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
     }
   });
 
   const flushOnLeave = () => {
-    if (!isViewingShared && Object.keys(state).length > 0) {
-      saveLocalState(state, { updatedAt: localUpdatedAt || Date.now() });
+    if (!isViewingShared) {
+      if (Object.keys(state).length > 0) {
+        saveLocalState(state, { updatedAt: localUpdatedAt || Date.now() });
+      }
+      if (isCloudBound() && isCloudDirty()) {
+        flushCloudPush({ keepalive: true });
+      }
     }
   };
   window.addEventListener("pagehide", flushOnLeave);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") flushOnLeave();
+    else if (document.visibilityState === "visible" && isCloudBound() && !isViewingShared) {
+      syncWithCloud(false);
+    }
+  });
+  window.addEventListener("online", () => {
+    if (isCloudBound() && !isViewingShared) {
+      syncWithCloud(false);
+    }
   });
 
   document.getElementById("densityBar").addEventListener("click", e => {
@@ -2545,6 +3240,7 @@ function initEvents() {
           syncUrlHash();
           markBackedUp();
           syncAllCardViews();
+          scheduleCloudPush(0);
           closeSyncModal();
           showToast(
             `JSON 进度导入成功（已标 ${Object.keys(state).length} 款）`,
@@ -2581,6 +3277,7 @@ function initEvents() {
     syncUrlHash();
     updateBackupIndicators();
     syncAllCardViews();
+    scheduleCloudPush(0);
     showToast(`已清空 ${count} 条记录`, { actionLabel: "撤销清空", onAction: performUndo });
   });
 }
@@ -2894,6 +3591,8 @@ function applyDensity(mode, save) {
 let savedDensity = "compact";
 try { savedDensity = localStorage.getItem(DENSITY_KEY) || "compact"; } catch (e) {}
 applyDensity(savedDensity, false);
+cloudBind = loadCloudBindSync();
+if (cloudBind && isCloudEnabled()) cloudSyncStatus = "synced";
 detectEphemeralBrowser();
 loadInitialState();
 renderCatTabs();
