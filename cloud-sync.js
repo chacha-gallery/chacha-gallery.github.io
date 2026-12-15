@@ -4,15 +4,7 @@
 
   const HASH_SALT = "chacha-gallery:passphrase:v1:";
 
-  const WEAK_CODES = new Set([
-    "123456", "1234567", "12345678", "123456789", "1234567890",
-    "000000", "111111", "222222", "333333", "444444", "555555",
-    "666666", "777777", "888888", "999999", "654321", "88888888",
-    "abcdef", "qwerty", "password", "admin123", "chagao", "chacha",
-    "chacha123", "chagao123", "茶稿图鉴", "茶稿打卡", "茶稿123", "茶稿1234"
-  ]);
-
-  // Pure-JS SHA-256 (UTF-8) so passphrase hashing works identically across HTTPS, HTTP, file:// and older WebViews
+  // Pure-JS SHA-256 (UTF-8) so username hashing works identically across HTTPS, HTTP, file:// and older WebViews
   const K256 = new Uint32Array([
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
     0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -99,29 +91,22 @@
   }
 
   function maskPassphrase(norm) {
-    const chars = Array.from(norm);
-    if (chars.length <= 4) return chars[0] + "***";
-    if (chars.length <= 6) return chars.slice(0, 2).join("") + "***" + chars.slice(-1).join("");
-    return chars.slice(0, 2).join("") + "****" + chars.slice(-2).join("");
+    return String(norm || "");
   }
 
   function validatePassphrase(raw) {
     const norm = normalizePassphrase(raw);
     const chars = Array.from(norm);
-    if (chars.length < 6) {
-      return { ok: false, reason: "暗号至少需要 6 个字/字符（推荐「昵称 + 4位数字」，如：芋泥波波0812）" };
+    if (chars.length < 1) {
+      return { ok: false, reason: "请输入用户名" };
     }
     if (chars.length > 48) {
-      return { ok: false, reason: "暗号长度请控制在 48 字以内" };
-    }
-    const lower = norm.toLowerCase();
-    if (WEAK_CODES.has(lower) || /^(.)\1+$/.test(norm)) {
-      return { ok: false, reason: "这个暗号太常见啦，容易和别人撞车，请在昵称后加上专属数字哦~" };
+      return { ok: false, reason: "用户名长度请控制在 48 字以内" };
     }
     return {
       ok: true,
       normalized: norm,
-      masked: maskPassphrase(norm),
+      masked: norm,
       hash: sha256Hex(HASH_SALT + norm)
     };
   }
