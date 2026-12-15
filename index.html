@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
-<meta name="description" content="茶稿图鉴在线统计打卡表（共 287 款）：支持已拥有、购买中、未开售、未认领大图遮盖标注，微信/Safari 点开即用，每人独立保存进度。">
+<meta name="description" content="茶稿图鉴在线统计打卡表（共 290 款）：支持已拥有、购买中、待购买大图遮盖标注，微信/Safari 点开即用，每人独立保存进度。">
 <meta property="og:title" content="茶稿图鉴统计表 · 在线打卡版">
-<meta property="og:description" content="共 287 款茶稿图鉴，点击即可切换状态并显示醒目遮盖，手机打开自动保存各自进度。">
+<meta property="og:description" content="共 290 款茶稿图鉴（食物系+其他、小动物、福利稿、未认领/未开售），点击即可切换状态并显示醒目遮盖。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23244F43'/%3E%3Cpath d='M18 33l9 9 19-20' fill='none' stroke='%23FAF7F2' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <title>茶稿图鉴统计表 · 在线打卡版</title>
 <style>
@@ -30,15 +30,10 @@
     --buying-accent: #265876;
     --buying-overlay: rgba(38, 88, 118, 0.86);
 
-    --unreleased-bg: #F9F2E9;
-    --unreleased-bd: #DFCBB2;
-    --unreleased-accent: #826241;
-    --unreleased-overlay: rgba(126, 120, 112, 0.86);
-
-    --unclaimed-bg: #F2EFF7;
-    --unclaimed-bd: #CEC5DC;
-    --unclaimed-accent: #685B7E;
-    --unclaimed-overlay: rgba(132, 124, 140, 0.86);
+    --wishlist-bg: #FBF0EA;
+    --wishlist-bd: #E5C3B3;
+    --wishlist-accent: #B85D38;
+    --wishlist-overlay: rgba(184, 93, 56, 0.86);
   }
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -377,14 +372,12 @@
   .filter-chip.active { background: #3D352E; border-color: #3D352E; color: #FFFFFF; }
   .filter-chip[data-filter="owned"].active { background: var(--owned-accent); border-color: var(--owned-accent); color: #fff; }
   .filter-chip[data-filter="buying"].active { background: var(--buying-accent); border-color: var(--buying-accent); color: #fff; }
-  .filter-chip[data-filter="unreleased"].active { background: var(--unreleased-accent); border-color: var(--unreleased-accent); color: #fff; }
-  .filter-chip[data-filter="unclaimed"].active { background: var(--unclaimed-accent); border-color: var(--unclaimed-accent); color: #fff; }
+  .filter-chip[data-filter="wishlist"].active { background: var(--wishlist-accent); border-color: var(--wishlist-accent); color: #fff; }
 
   .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
   .dot-owned { background: var(--owned-accent); }
   .dot-buying { background: var(--buying-accent); }
-  .dot-unreleased { background: var(--unreleased-accent); }
-  .dot-unclaimed { background: var(--unclaimed-accent); }
+  .dot-wishlist { background: var(--wishlist-accent); }
   .dot-none { background: #C2B8AE; }
   .filter-chip.active .dot { background: rgba(255,255,255,0.9); }
 
@@ -434,8 +427,7 @@
   .prog-seg { height: 100%; transition: width 0.25s ease; }
   .prog-owned { background: var(--owned-accent); }
   .prog-buying { background: var(--buying-accent); }
-  .prog-unreleased { background: #C4A482; }
-  .prog-unclaimed { background: #A396B5; }
+  .prog-wishlist { background: var(--wishlist-accent); }
 
   /* Main Container & Section Blocks */
   .container {
@@ -660,24 +652,22 @@
 
   .card[data-status="owned"] .status-overlay,
   .card[data-status="buying"] .status-overlay,
-  .card[data-status="unreleased"] .status-overlay,
-  .card[data-status="unclaimed"] .status-overlay {
+  .card[data-status="wishlist"] .status-overlay {
     opacity: 1;
     transform: translateY(-50%) scale(1);
   }
 
   .card[data-status="owned"] .status-overlay { background: var(--owned-overlay); }
   .card[data-status="buying"] .status-overlay { background: var(--buying-overlay); }
-  .card[data-status="unreleased"] .status-overlay { background: var(--unreleased-overlay); }
-  .card[data-status="unclaimed"] .status-overlay { background: var(--unclaimed-overlay); }
+  .card[data-status="wishlist"] .status-overlay { background: var(--wishlist-overlay); }
 
-  /* 2x2 Pastel Status Pill Buttons */
+  /* 1x3 Pastel Status Pill Buttons */
   .card-footer {
     background: #FCFAF7;
     border-top: 1px solid #EDE7E0;
     padding: 5px;
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 4px;
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
   }
@@ -685,13 +675,13 @@
   .pill-btn {
     appearance: none;
     border-radius: 6px;
-    padding: 4px 3px;
-    font-size: 11px;
+    padding: 4px 2px;
+    font-size: 10.5px;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 3.5px;
+    gap: 3px;
     transition: all 0.14s ease;
     font-family: "Songti SC", "STSong", "PingFang SC", sans-serif;
     user-select: none;
@@ -700,8 +690,8 @@
   }
 
   .pill-btn .box {
-    width: 11px;
-    height: 11px;
+    width: 10px;
+    height: 10px;
     border-radius: 3px;
     background: #FFFFFF;
     border: 1.4px solid currentColor;
@@ -712,7 +702,7 @@
     transition: all 0.14s ease;
   }
 
-  .pill-btn .box svg { width: 8px; height: 8px; opacity: 0; transform: scale(0.6); transition: all 0.14s ease; }
+  .pill-btn .box svg { width: 7.5px; height: 7.5px; opacity: 0; transform: scale(0.6); transition: all 0.14s ease; }
 
   /* Tiny density overrides */
   body[data-density="tiny"] .card-hdr { padding: 3px 4px; min-height: 25px; gap: 3px; }
@@ -722,7 +712,7 @@
   body[data-density="tiny"] .status-overlay { height: 38%; font-size: 13.5px; gap: 3.5px; }
   body[data-density="tiny"] .status-overlay svg { width: 12.5px; height: 12.5px; }
   body[data-density="tiny"] .card-footer { padding: 3.5px; gap: 3px; }
-  body[data-density="tiny"] .pill-btn { font-size: 10px; padding: 3.5px 2px; border-radius: 5px; }
+  body[data-density="tiny"] .pill-btn { font-size: 9.5px; padding: 3.5px 1px; border-radius: 5px; }
   body[data-density="tiny"] .card-footer .pill-btn .box { display: none; }
 
   /* Comfort density overrides */
@@ -733,8 +723,8 @@
   body[data-density="comfort"] .status-overlay { height: 44%; font-size: 21px; gap: 7px; }
   body[data-density="comfort"] .status-overlay svg { width: 19px; height: 19px; }
   body[data-density="comfort"] .card-footer { padding: 6px; gap: 5px; }
-  body[data-density="comfort"] .pill-btn { font-size: 12px; padding: 5px 5px; gap: 5px; }
-  body[data-density="comfort"] .pill-btn .box { width: 13px; height: 13px; }
+  body[data-density="comfort"] .pill-btn { font-size: 12px; padding: 5px 4px; gap: 4.5px; }
+  body[data-density="comfort"] .pill-btn .box { width: 12.5px; height: 12.5px; }
 
   @media (max-width: 720px) {
     .card { border-radius: 7px; }
@@ -745,8 +735,8 @@
     .card-note { font-size: 9.5px; padding: 1.5px 4px; }
     .status-overlay { height: 38%; font-size: 12.5px; gap: 3px; }
     .status-overlay svg { width: 12px; height: 12px; }
-    .card-footer { padding: 3.5px; gap: 3px; }
-    .pill-btn { font-size: 10px; padding: 4px 2px; gap: 2px; border-radius: 5px; }
+    .card-footer { padding: 3.5px 3px; gap: 2.5px; }
+    .pill-btn { font-size: 9.5px; padding: 4px 1px; gap: 1.5px; border-radius: 5px; }
     .card-footer .pill-btn .box { display: none; }
 
     body[data-density="tiny"] .card-hdr { padding: 2.5px 3px; min-height: 22px; gap: 2px; }
@@ -754,43 +744,39 @@
     body[data-density="tiny"] .card-title { font-size: 9.5px; }
     body[data-density="tiny"] .status-overlay { height: 36%; font-size: 10.5px; gap: 2px; }
     body[data-density="tiny"] .status-overlay svg { width: 10px; height: 10px; }
-    body[data-density="tiny"] .card-footer { padding: 2.5px; gap: 2px; }
-    body[data-density="tiny"] .pill-btn { font-size: 9px; padding: 3px 1px; border-radius: 4px; }
+    body[data-density="tiny"] .card-footer { padding: 2.5px 2px; gap: 2px; }
+    body[data-density="tiny"] .pill-btn { font-size: 8.5px; letter-spacing: -0.3px; padding: 3px 0; border-radius: 4px; }
 
     body[data-density="comfort"] .card-hdr { padding: 5px 6px; min-height: 31px; }
     body[data-density="comfort"] .card-title { font-size: 11.5px; -webkit-line-clamp: 2; }
     body[data-density="comfort"] .status-overlay { height: 42%; font-size: 17px; gap: 5px; }
     body[data-density="comfort"] .status-overlay svg { width: 16px; height: 16px; }
     body[data-density="comfort"] .card-footer { padding: 5px; gap: 4px; }
-    body[data-density="comfort"] .pill-btn { font-size: 11px; padding: 4.5px 3px; gap: 3.5px; }
-    body[data-density="comfort"] .card-footer .pill-btn .box { display: inline-flex; width: 12px; height: 12px; }
+    body[data-density="comfort"] .pill-btn { font-size: 10.5px; padding: 4.5px 2px; gap: 3px; }
+    body[data-density="comfort"] .card-footer .pill-btn .box { display: inline-flex; width: 11px; height: 11px; }
   }
 
   .pill-btn[data-st="owned"] { background: var(--owned-bg); border: 1px solid var(--owned-bd); color: var(--owned-accent); }
   .pill-btn[data-st="buying"] { background: var(--buying-bg); border: 1px solid var(--buying-bd); color: var(--buying-accent); }
-  .pill-btn[data-st="unreleased"] { background: var(--unreleased-bg); border: 1px solid var(--unreleased-bd); color: var(--unreleased-accent); }
-  .pill-btn[data-st="unclaimed"] { background: var(--unclaimed-bg); border: 1px solid var(--unclaimed-bd); color: var(--unclaimed-accent); }
+  .pill-btn[data-st="wishlist"] { background: var(--wishlist-bg); border: 1px solid var(--wishlist-bd); color: var(--wishlist-accent); }
 
   .pill-btn:hover { filter: brightness(0.96); }
   .pill-btn:active { transform: scale(0.97); }
 
   .card[data-status="owned"] .pill-btn[data-st="owned"] { background: var(--owned-accent); border-color: var(--owned-accent); color: #FFFFFF; font-weight: 600; }
   .card[data-status="buying"] .pill-btn[data-st="buying"] { background: var(--buying-accent); border-color: var(--buying-accent); color: #FFFFFF; font-weight: 600; }
-  .card[data-status="unreleased"] .pill-btn[data-st="unreleased"] { background: var(--unreleased-accent); border-color: var(--unreleased-accent); color: #FFFFFF; font-weight: 600; }
-  .card[data-status="unclaimed"] .pill-btn[data-st="unclaimed"] { background: var(--unclaimed-accent); border-color: var(--unclaimed-accent); color: #FFFFFF; font-weight: 600; }
+  .card[data-status="wishlist"] .pill-btn[data-st="wishlist"] { background: var(--wishlist-accent); border-color: var(--wishlist-accent); color: #FFFFFF; font-weight: 600; }
 
   .card[data-status="owned"] .pill-btn[data-st="owned"] .box,
   .card[data-status="buying"] .pill-btn[data-st="buying"] .box,
-  .card[data-status="unreleased"] .pill-btn[data-st="unreleased"] .box,
-  .card[data-status="unclaimed"] .pill-btn[data-st="unclaimed"] .box {
+  .card[data-status="wishlist"] .pill-btn[data-st="wishlist"] .box {
     background: rgba(255, 255, 255, 0.22);
     border-color: #FFFFFF;
   }
 
   .card[data-status="owned"] .pill-btn[data-st="owned"] .box svg,
   .card[data-status="buying"] .pill-btn[data-st="buying"] .box svg,
-  .card[data-status="unreleased"] .pill-btn[data-st="unreleased"] .box svg,
-  .card[data-status="unclaimed"] .pill-btn[data-st="unclaimed"] .box svg {
+  .card[data-status="wishlist"] .pill-btn[data-st="wishlist"] .box svg {
     opacity: 1;
     transform: scale(1);
   }
@@ -855,14 +841,11 @@
     border-top: 1px solid #EDE7E0;
     padding: 10px 12px;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
   }
-  .modal-footer .pill-btn { font-size: 12px; padding: 6px 5px; gap: 5px; }
+  .modal-footer .pill-btn { font-size: 12.5px; padding: 7px 6px; gap: 5px; }
   .modal-footer .pill-btn .box { display: inline-flex !important; width: 13px; height: 13px; }
-  @media (max-width: 420px) {
-    .modal-footer { grid-template-columns: repeat(2, 1fr); }
-  }
 
   /* Share / Sync Modal Content */
   .sync-body {
@@ -966,7 +949,7 @@
     <div class="header-row">
       <div class="brand">
         <h1>茶稿图鉴统计表</h1>
-        <span class="sub" id="summaryText">共 287 款 · 各自独立保存进度</span>
+        <span class="sub" id="summaryText">共 290 款 · 各自独立保存进度</span>
       </div>
       <div class="actions">
         <div class="density-group" id="densityBar" role="group" aria-label="视图大小">
@@ -985,7 +968,8 @@
       <button class="cat-tab active" data-cat="all">全部分类 <span class="cnt" id="cat-cnt-all">0</span></button>
       <button class="cat-tab" data-cat="food">食物系 + 其他 <span class="cnt" id="cat-cnt-food">0</span></button>
       <button class="cat-tab" data-cat="animal">小动物 <span class="cnt" id="cat-cnt-animal">0</span></button>
-      <button class="cat-tab" data-cat="unclaimed">未认领 / 未售卖 <span class="cnt" id="cat-cnt-unclaimed">0</span></button>
+      <button class="cat-tab" data-cat="bonus">福利稿 <span class="cnt" id="cat-cnt-bonus">0</span></button>
+      <button class="cat-tab" data-cat="unclaimed">未认领 / 未开售 <span class="cnt" id="cat-cnt-unclaimed">0</span></button>
     </div>
 
     <div class="controls-row">
@@ -993,8 +977,7 @@
         <button class="filter-chip active" data-filter="all">全部状态 <span class="cnt" id="cnt-all">0</span></button>
         <button class="filter-chip" data-filter="owned"><span class="dot dot-owned"></span>已拥有 <span class="cnt" id="cnt-owned">0</span></button>
         <button class="filter-chip" data-filter="buying"><span class="dot dot-buying"></span>购买中 <span class="cnt" id="cnt-buying">0</span></button>
-        <button class="filter-chip" data-filter="unreleased"><span class="dot dot-unreleased"></span>未开售 <span class="cnt" id="cnt-unreleased">0</span></button>
-        <button class="filter-chip" data-filter="unclaimed"><span class="dot dot-unclaimed"></span>未认领 <span class="cnt" id="cnt-unclaimed">0</span></button>
+        <button class="filter-chip" data-filter="wishlist"><span class="dot dot-wishlist"></span>待购买 <span class="cnt" id="cnt-wishlist">0</span></button>
         <button class="filter-chip" data-filter="none"><span class="dot dot-none"></span>未标记 <span class="cnt" id="cnt-none">0</span></button>
       </div>
       <div class="search-wrap">
@@ -1006,8 +989,7 @@
     <div class="progress-track" aria-hidden="true">
       <div class="prog-seg prog-owned" id="prog-owned" style="width:0%"></div>
       <div class="prog-seg prog-buying" id="prog-buying" style="width:0%"></div>
-      <div class="prog-seg prog-unreleased" id="prog-unreleased" style="width:0%"></div>
-      <div class="prog-seg prog-unclaimed" id="prog-unclaimed" style="width:0%"></div>
+      <div class="prog-seg prog-wishlist" id="prog-wishlist" style="width:0%"></div>
     </div>
   </div>
 </header>
@@ -1073,8 +1055,8 @@
 
       <div class="sync-section">
         <h3>2. 粘贴进度链接 / 口令恢复</h3>
-        <p class="sync-desc">把之前存好的进度链接或 <code>v1:...</code> 进度码粘贴到下方，点击即可还原：</p>
-        <textarea class="sync-textarea" id="importCodeBox" placeholder="在此粘贴进度链接或 v1:... 口令"></textarea>
+        <p class="sync-desc">把之前存好的进度链接或 <code>v2:...</code> 进度码粘贴到下方，点击即可还原：</p>
+        <textarea class="sync-textarea" id="importCodeBox" placeholder="在此粘贴进度链接或 v2:... 口令"></textarea>
         <div class="sync-row">
           <button class="btn btn-primary" id="btnApplyCode">导入并恢复进度</button>
         </div>
@@ -1103,9 +1085,10 @@
       <p class="sync-desc" style="margin-bottom:8px;">选择要生成的范围，生成后<strong>手机长按图片即可保存到相册</strong>或直接发给好友：</p>
       <div class="img-export-scopes" id="imgScopeBar">
         <button type="button" class="btn btn-primary" data-scope="food">食物系 + 其他 (78款)</button>
-        <button type="button" class="btn" data-scope="animal">小动物 (188款)</button>
-        <button type="button" class="btn" data-scope="unclaimed">未认领 / 未售卖 (21款)</button>
-        <button type="button" class="btn" data-scope="all">全部 287 款总图</button>
+        <button type="button" class="btn" data-scope="animal">小动物 (156款)</button>
+        <button type="button" class="btn" data-scope="bonus">福利稿 (21款)</button>
+        <button type="button" class="btn" data-scope="unclaimed">未认领 / 未开售 (35款)</button>
+        <button type="button" class="btn" data-scope="all">全部 290 款总图</button>
       </div>
       <div class="img-export-status" id="imgExportStatus">点击上方按钮开始生成高清打卡图</div>
       <div class="img-preview-wrap" id="imgPreviewWrap">
@@ -1137,24 +1120,25 @@ const ITEMS = window.CHAGAO_ITEMS || [];
 const SECTIONS = [
   { key: "food",      title: "食物系 + 其他" },
   { key: "animal",    title: "小动物" },
-  { key: "unclaimed", title: "未认领 / 未售卖" }
+  { key: "bonus",     title: "福利稿" },
+  { key: "unclaimed", title: "未认领 / 未开售" }
 ];
 
-const STORAGE_KEY = "chagao_checklist_status_v2";
-const OWN_CODE_KEY = "chagao_checklist_own_code_v1";
-const LAST_BACKUP_CODE_KEY = "chagao_checklist_last_backup_v1";
+const STORAGE_KEY = "chagao_checklist_status_v3";
+const OWN_CODE_KEY = "chagao_checklist_own_code_v2";
+const LAST_BACKUP_CODE_KEY = "chagao_checklist_last_backup_v2";
 const TIP_DISMISSED_KEY = "chagao_checklist_tip_dismissed_v1";
 const STATUS_META = {
-  owned:      { label: "已拥有", check: true,  overlay: "rgba(36, 79, 67, 0.86)" },
-  buying:     { label: "购买中", check: true,  overlay: "rgba(38, 88, 118, 0.86)" },
-  unreleased: { label: "未开售", check: false, overlay: "rgba(126, 120, 112, 0.86)" },
-  unclaimed:  { label: "未认领", check: false, overlay: "rgba(132, 124, 140, 0.86)" }
+  owned:    { label: "已拥有", icon: "check", overlay: "rgba(36, 79, 67, 0.86)",  canvasMark: "✓ " },
+  buying:   { label: "购买中", icon: "check", overlay: "rgba(38, 88, 118, 0.86)", canvasMark: "✓ " },
+  wishlist: { label: "待购买", icon: "star",  overlay: "rgba(184, 93, 56, 0.86)", canvasMark: "★ " }
 };
-const STATUS_KEYS = ["owned", "buying", "unreleased", "unclaimed"];
-const STATUS_TO_CODE = { "": 0, owned: 1, buying: 2, unreleased: 3, unclaimed: 4 };
-const CODE_TO_STATUS = ["", "owned", "buying", "unreleased", "unclaimed"];
+const STATUS_KEYS = ["owned", "buying", "wishlist"];
+const STATUS_TO_CODE = { "": 0, owned: 1, buying: 2, wishlist: 3 };
+const CODE_TO_STATUS = ["", "owned", "buying", "wishlist"];
 
 const CHECK_CIRCLE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12.2l2.6 2.8L16.4 9"/></svg>';
+const STAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2.8 14.9 8.7 21.4 9.6 16.7 14.2 17.8 20.6 12 17.6 6.2 20.6 7.3 14.2 2.6 9.6 9.1 8.7 12 2.8"/></svg>';
 const TINY_CHECK_SVG = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.2l2.6 2.8L10 3"/></svg>';
 
 let state = {};
@@ -1235,32 +1219,28 @@ function updateBackupIndicators() {
 }
 
 function encodeStateCode(stObj) {
-  const bitCount = ITEMS.length * 3;
+  const bitCount = ITEMS.length * 2;
   const bytes = new Uint8Array(Math.ceil(bitCount / 8));
   for (let i = 0; i < ITEMS.length; i++) {
     const code = STATUS_TO_CODE[stObj[ITEMS[i].id] || ""] || 0;
     if (!code) continue;
-    const bitPos = i * 3;
-    for (let b = 0; b < 3; b++) {
-      if ((code >> b) & 1) {
-        bytes[(bitPos + b) >> 3] |= (1 << ((bitPos + b) & 7));
-      }
-    }
+    const bitPos = i * 2;
+    bytes[bitPos >> 3] |= (code << (bitPos & 7));
   }
   let end = bytes.length;
   while (end > 0 && bytes[end - 1] === 0) end--;
   let bin = "";
   for (let i = 0; i < end; i++) bin += String.fromCharCode(bytes[i]);
   const b64 = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  return "v1:" + b64;
+  return "v2:" + b64;
 }
 
 function decodeStateCode(input) {
   if (!input) return null;
   let token = String(input).trim();
-  const m = token.match(/(?:#|\?|&)?s=(v1:[A-Za-z0-9_-]*)/);
+  const m = token.match(/(?:#|\?|&)?s=(v2:[A-Za-z0-9_-]*)/);
   if (m) token = m[1];
-  if (!token.startsWith("v1:")) return null;
+  if (!token.startsWith("v2:")) return null;
   const b64url = token.slice(3);
   if (!/^[A-Za-z0-9_-]*$/.test(b64url)) return null;
   let b64 = b64url.replace(/-/g, "+").replace(/_/g, "/");
@@ -1275,15 +1255,10 @@ function decodeStateCode(input) {
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   const out = {};
   for (let i = 0; i < ITEMS.length; i++) {
-    const bitPos = i * 3;
-    let code = 0;
-    for (let b = 0; b < 3; b++) {
-      const idx = (bitPos + b) >> 3;
-      if (idx < bytes.length && (bytes[idx] & (1 << ((bitPos + b) & 7)))) {
-        code |= (1 << b);
-      }
-    }
-    if (code >= 1 && code <= 4) {
+    const bitPos = i * 2;
+    const idx = bitPos >> 3;
+    const code = idx < bytes.length ? ((bytes[idx] >> (bitPos & 7)) & 3) : 0;
+    if (code >= 1 && code <= 3) {
       out[ITEMS[i].id] = CODE_TO_STATUS[code];
     }
   }
@@ -1305,7 +1280,7 @@ function loadInitialState() {
   localCountAtLoad = localCount;
 
   const hash = window.location.hash || "";
-  if (hash.includes("s=v1:")) {
+  if (hash.includes("s=v2:")) {
     const shared = decodeStateCode(hash);
     if (shared !== null) {
       const sharedCount = Object.keys(shared).length;
@@ -1340,23 +1315,24 @@ function updateShareBanner() {
     banner.classList.remove("show");
     return;
   }
-  let owned = 0, buying = 0, totalMarked = 0;
+  let owned = 0, buying = 0, wishlist = 0, totalMarked = 0;
   for (const it of ITEMS) {
     const st = state[it.id];
     if (st) totalMarked++;
     if (st === "owned") owned++;
     if (st === "buying") buying++;
+    if (st === "wishlist") wishlist++;
   }
   const adoptBtn = document.getElementById("btnAdoptShared");
   const exitBtn = document.getElementById("btnExitShared");
   if (sharedModeKind === "empty_local") {
     document.getElementById("shareBannerText").textContent =
-      `已从链接加载进度（已标 ${totalMarked} 款：已拥有 ${owned}、购买中 ${buying}）。如这是你自己的记录请保存到本机；如是好友分享的请新建空白表`;
+      `已从链接加载进度（已标 ${totalMarked} 款：已拥有 ${owned}、购买中 ${buying}、待购买 ${wishlist}）。如这是你自己的记录请保存到本机；如是好友分享的请新建空白表`;
     adoptBtn.textContent = "这是我的，保存到本机";
     exitBtn.textContent = "这是好友的，新建空白表";
   } else {
     document.getElementById("shareBannerText").textContent =
-      `正在预览链接中的进度（已标 ${totalMarked} 款：已拥有 ${owned}、购买中 ${buying}），你本机原有的 ${localCountAtLoad} 款记录未被覆盖`;
+      `正在预览链接中的进度（已标 ${totalMarked} 款：已拥有 ${owned}、购买中 ${buying}、待购买 ${wishlist}），你本机原有的 ${localCountAtLoad} 款记录未被覆盖`;
     adoptBtn.textContent = "用此链接覆盖我的进度";
     exitBtn.textContent = `切回我的清单（${localCountAtLoad}款）`;
   }
@@ -1417,7 +1393,8 @@ function escapeHtml(str) {
 function overlayHtml(st) {
   if (!st || !STATUS_META[st]) return "";
   const m = STATUS_META[st];
-  return (m.check ? CHECK_CIRCLE_SVG : "") + "<span>" + m.label + "</span>";
+  const svg = m.icon === "star" ? STAR_SVG : CHECK_CIRCLE_SVG;
+  return svg + "<span>" + m.label + "</span>";
 }
 
 function createPillButtonsHtml() {
@@ -1516,18 +1493,19 @@ function setStatus(id, st) {
 
 function updateStats() {
   const total = ITEMS.length;
-  const catCounts = { all: total, food: 0, animal: 0, unclaimed: 0 };
+  const catCounts = { all: total, food: 0, animal: 0, bonus: 0, unclaimed: 0 };
   for (const it of ITEMS) {
     if (catCounts[it.cat] !== undefined) catCounts[it.cat]++;
   }
   document.getElementById("cat-cnt-all").textContent = catCounts.all;
   document.getElementById("cat-cnt-food").textContent = catCounts.food;
   document.getElementById("cat-cnt-animal").textContent = catCounts.animal;
+  document.getElementById("cat-cnt-bonus").textContent = catCounts.bonus;
   document.getElementById("cat-cnt-unclaimed").textContent = catCounts.unclaimed;
 
   const scoped = currentCat === "all" ? ITEMS : ITEMS.filter(it => it.cat === currentCat);
   const scopeTotal = scoped.length;
-  const counts = { owned: 0, buying: 0, unreleased: 0, unclaimed: 0, none: 0 };
+  const counts = { owned: 0, buying: 0, wishlist: 0, none: 0 };
   for (const it of scoped) {
     const st = state[it.id];
     if (st && counts[st] !== undefined) counts[st]++;
@@ -1537,16 +1515,14 @@ function updateStats() {
   document.getElementById("cnt-all").textContent = scopeTotal;
   document.getElementById("cnt-owned").textContent = counts.owned;
   document.getElementById("cnt-buying").textContent = counts.buying;
-  document.getElementById("cnt-unreleased").textContent = counts.unreleased;
-  document.getElementById("cnt-unclaimed").textContent = counts.unclaimed;
+  document.getElementById("cnt-wishlist").textContent = counts.wishlist;
   document.getElementById("cnt-none").textContent = counts.none;
 
   const denom = Math.max(1, scopeTotal);
   const pct = n => ((n / denom) * 100).toFixed(2) + "%";
   document.getElementById("prog-owned").style.width = pct(counts.owned);
   document.getElementById("prog-buying").style.width = pct(counts.buying);
-  document.getElementById("prog-unreleased").style.width = pct(counts.unreleased);
-  document.getElementById("prog-unclaimed").style.width = pct(counts.unclaimed);
+  document.getElementById("prog-wishlist").style.width = pct(counts.wishlist);
 
   let allOwned = 0, allMarked = 0;
   for (const it of ITEMS) {
@@ -1926,8 +1902,9 @@ async function generateChecklistImage(scope) {
 
   const scopeMeta = {
     food:      { title: "食物系 + 其他", cols: 6, cardW: 176, cardH: 266, gap: 10, pad: 24 },
-    animal:    { title: "小动物",       cols: 8, cardW: 148, cardH: 224, gap: 8,  pad: 20 },
-    unclaimed: { title: "未认领 / 未售卖", cols: 5, cardW: 190, cardH: 286, gap: 12, pad: 24 },
+    animal:    { title: "小动物",       cols: 8, cardW: 152, cardH: 230, gap: 8,  pad: 20 },
+    bonus:     { title: "福利稿",       cols: 5, cardW: 190, cardH: 286, gap: 12, pad: 24 },
+    unclaimed: { title: "未认领 / 未开售", cols: 6, cardW: 176, cardH: 266, gap: 10, pad: 24 },
     all:       { title: "全部图鉴",     cols: 8, cardW: 140, cardH: 212, gap: 8,  pad: 20 }
   }[scope] || { title: "食物系 + 其他", cols: 6, cardW: 176, cardH: 266, gap: 10, pad: 24 };
 
@@ -1973,15 +1950,14 @@ async function generateChecklistImage(scope) {
   ctx.fillStyle = "#FAF7F2";
   ctx.fillRect(0, 0, W, H);
 
-  let owned = 0, buying = 0, unreleased = 0, unclaimed = 0;
+  let owned = 0, buying = 0, wishlist = 0;
   for (const it of list) {
     const st = state[it.id];
     if (st === "owned") owned++;
     else if (st === "buying") buying++;
-    else if (st === "unreleased") unreleased++;
-    else if (st === "unclaimed") unclaimed++;
+    else if (st === "wishlist") wishlist++;
   }
-  const unmarked = list.length - owned - buying - unreleased - unclaimed;
+  const unmarked = list.length - owned - buying - wishlist;
 
   ctx.fillStyle = "#2F2924";
   ctx.font = 'bold 26px "Songti SC", "PingFang SC", "Microsoft YaHei", serif';
@@ -1992,7 +1968,7 @@ async function generateChecklistImage(scope) {
   ctx.fillStyle = "#6F6459";
   ctx.font = '14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
   ctx.fillText(
-    `共 ${list.length} 款  |  已拥有 ${owned}  ·  购买中 ${buying}  ·  未开售 ${unreleased}  ·  未认领 ${unclaimed}  ·  未标记 ${unmarked}`,
+    `共 ${list.length} 款  |  已拥有 ${owned}  ·  购买中 ${buying}  ·  待购买 ${wishlist}  ·  未标记 ${unmarked}`,
     pad, 62
   );
 
@@ -2069,7 +2045,7 @@ async function generateChecklistImage(scope) {
       ctx.font = `600 ${ovFont}px "Songti SC", "PingFang SC", serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText((meta.check ? "✓ " : "") + meta.label, x + cardW / 2, ovY + ovH / 2 + 1);
+      ctx.fillText((meta.canvasMark || "") + meta.label, x + cardW / 2, ovY + ovH / 2 + 1);
     }
 
     ctx.restore();
