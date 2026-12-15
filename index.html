@@ -6,7 +6,13 @@
 <meta name="description" content="茶稿图鉴在线统计打卡表（共 290 款）：支持已拥有、购买中、待购买大图遮盖标注，微信/Safari 点开即用，每人独立保存进度。">
 <meta property="og:title" content="茶稿图鉴统计表 · 在线打卡版">
 <meta property="og:description" content="共 290 款茶稿图鉴（食物系+其他、小动物、福利稿、未认领/未开售），点击即可切换状态并显示醒目遮盖。">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23244F43'/%3E%3Cpath d='M18 33l9 9 19-20' fill='none' stroke='%23FAF7F2' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#244F43">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="茶稿图鉴">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>茶稿图鉴统计表 · 在线打卡版</title>
 <style>
   :root {
@@ -281,6 +287,11 @@
     color: #1E4439;
   }
   .share-banner.show { display: block; }
+  .share-banner.warn {
+    background: #FDF4E6;
+    border-bottom-color: #E7CFA8;
+    color: #6B4A1B;
+  }
   .share-banner-inner {
     max-width: 1360px;
     margin: 0 auto;
@@ -296,13 +307,122 @@
     flex-wrap: wrap;
   }
 
+  /* In-app ephemeral browser warning banner */
+  .env-banner {
+    display: none;
+    background: #FDF3E3;
+    border-bottom: 1px solid #E7CE9F;
+    padding: 7px 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 12px;
+    color: #6E4B17;
+    line-height: 1.45;
+  }
+  .env-banner.show { display: block; }
+  .env-banner-inner {
+    max-width: 1360px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .env-banner-close {
+    border: none;
+    background: rgba(110, 75, 23, 0.12);
+    color: #6E4B17;
+    font-size: 14px;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .sync-qr-wrap {
+    display: none;
+    margin-top: 10px;
+    padding: 10px;
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    background: #FAF8F5;
+    text-align: center;
+  }
+  .sync-qr-wrap.show { display: block; }
+  .sync-qr-wrap img {
+    width: 176px;
+    height: 176px;
+    max-width: 100%;
+    image-rendering: pixelated;
+    border-radius: 6px;
+    background: #FFFFFF;
+    padding: 4px;
+    border: 1px solid #EAE2D9;
+  }
+  .sync-qr-caption {
+    margin-top: 6px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
   /* Category + Status Filter Rows */
   .cat-bar {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 6px;
     margin-bottom: 7px;
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+
+  .mode-switch {
+    display: inline-flex;
+    align-items: center;
+    background: #EAE1D6;
+    border: 1px solid #D7CBBF;
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .mode-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: #6B5E52;
+    font-size: 11.5px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .mode-btn.active {
+    background: #FFFFFF;
+    color: #2F2924;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(47, 41, 36, 0.12);
+  }
+  .color-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+  }
+  .sec-color-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+    border: 1px solid rgba(0, 0, 0, 0.12);
   }
 
   .cat-tab {
@@ -899,7 +1019,7 @@
     bottom: 24px;
     left: 50%;
     transform: translateX(-50%) translateY(20px);
-    background: rgba(47, 41, 36, 0.92);
+    background: rgba(47, 41, 36, 0.94);
     color: #FFFFFF;
     padding: 8px 16px;
     border-radius: 999px;
@@ -909,16 +1029,33 @@
     pointer-events: none;
     transition: all 0.22s ease;
     z-index: 1200;
-    white-space: nowrap;
+    max-width: calc(100vw - 24px);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    line-height: 1.4;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.has-action { pointer-events: auto; }
+  .toast-action {
+    border: none;
+    background: #F4B942;
+    color: #2A231D;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
 
   /* PRINT / EXPORT PDF */
   @media print {
     @page { size: A4 portrait; margin: 7mm 9mm; }
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     body { background: #FFFFFF !important; }
-    .topbar, .share-banner, .backup-tip-bar, .modal-backdrop, .toast, .empty { display: none !important; }
+    .topbar, .env-banner, .share-banner, .backup-tip-bar, .modal-backdrop, .toast, .empty { display: none !important; }
     .container { max-width: none !important; padding: 0 !important; margin: 0 !important; }
     .section-block { margin-bottom: 0 !important; break-before: page; page-break-before: always; }
     .section-block:first-of-type { break-before: auto; page-break-before: auto; }
@@ -965,11 +1102,11 @@
     </div>
 
     <div class="cat-bar" id="catBar">
-      <button class="cat-tab active" data-cat="all">全部分类 <span class="cnt" id="cat-cnt-all">0</span></button>
-      <button class="cat-tab" data-cat="food">食物系 + 其他 <span class="cnt" id="cat-cnt-food">0</span></button>
-      <button class="cat-tab" data-cat="animal">小动物 <span class="cnt" id="cat-cnt-animal">0</span></button>
-      <button class="cat-tab" data-cat="bonus">福利稿 <span class="cnt" id="cat-cnt-bonus">0</span></button>
-      <button class="cat-tab" data-cat="unclaimed">未认领 / 未开售 <span class="cnt" id="cat-cnt-unclaimed">0</span></button>
+      <div class="mode-switch" id="modeSwitch" role="group" aria-label="分类方式">
+        <button type="button" class="mode-btn active" data-mode="cat">按主题</button>
+        <button type="button" class="mode-btn" data-mode="color">按色系</button>
+      </div>
+      <div id="catTabsWrap" style="display:contents;"></div>
     </div>
 
     <div class="controls-row">
@@ -993,6 +1130,14 @@
     </div>
   </div>
 </header>
+
+<!-- High-risk ephemeral in-app WebView warning -->
+<div class="env-banner" id="envBanner">
+  <div class="env-banner-inner">
+    <span id="envBannerText">提示：当前在 App 内置浏览器中打开，关闭后进度较易被清空。建议点右上角「在浏览器打开」，或勾选后点「保存进度」/「存打卡图」留存。</span>
+    <button type="button" class="env-banner-close" id="btnEnvClose" aria-label="关闭提示">×</button>
+  </div>
+</div>
 
 <!-- Banner shown when viewing a shared progress link (#s=...) -->
 <div class="share-banner" id="shareBanner">
@@ -1037,19 +1182,26 @@
     </div>
     <div class="sync-body">
       <div class="sync-callout">
-        <strong>防丢小技巧：</strong>每次勾选都会<strong>自动实时同步到当前网址</strong>！<br>
-        ① 最省事：在微信里直接点右上角 <strong>「... → 收藏」</strong>，以后从收藏打开永远是你的最新进度；<br>
-        ② 最稳妥：点下方按钮复制专属链接发给 <strong>「文件传输助手」</strong>，清缓存/换手机都不丢。
+        <strong>防丢说明：</strong>每次勾选都会自动存在本机，但<strong>微信清缓存 / 换浏览器 / 苹果手机超 7 天未打开</strong>可能会导致本机记录清空。<br>
+        ① <strong>最稳妥</strong>：点下方复制或转发专属链接，发给<strong>「文件传输助手」</strong>或存备忘录（注：微信「收藏」只定格收藏那一刻的进度，后续新勾选需重新保存）；<br>
+        ② <strong>最省事</strong>：点<strong>「存打卡图」</strong>存相册，每张图底部都自带<strong>恢复二维码</strong>，以后微信长按扫图就能还原进度继续编辑；<br>
+        ③ <strong>iPhone 推荐</strong>：在 Safari 点底部「分享 → 添加到主屏幕」，既好找又能避开 7 天自动清理。
       </div>
 
       <div class="sync-section">
-        <h3>1. 复制「我的专属进度链接」</h3>
+        <h3>1. 复制 / 转发「我的专属进度链接」</h3>
         <p class="sync-desc">进度直接编在网址里，不依赖服务器、永不过期；发给好友可让对方预览你的打卡图（不会覆盖对方记录）。</p>
         <textarea class="sync-textarea" id="shareUrlBox" readonly></textarea>
         <div class="sync-row">
           <button class="btn btn-primary" id="btnCopyShareUrl">一键复制我的进度链接</button>
+          <button class="btn btn-primary" id="btnNativeShare" style="display:none;">转发进度链接</button>
+          <button class="btn" id="btnToggleSyncQr">显示进度二维码</button>
           <button class="btn" id="btnCopyBlankUrl">复制空白表给好友</button>
-          <button class="btn" id="btnJumpExportImg">生成打卡图存相册</button>
+          <button class="btn" id="btnJumpExportImg">存带二维码的打卡图</button>
+        </div>
+        <div class="sync-qr-wrap" id="syncQrWrap">
+          <img id="syncQrImg" src="" alt="茶稿进度恢复二维码">
+          <div class="sync-qr-caption">用另一台手机扫码，或截图留存相册，微信长按识别即可恢复当前全部进度</div>
         </div>
       </div>
 
@@ -1082,13 +1234,19 @@
       <button class="modal-close" id="imgClose" aria-label="关闭">×</button>
     </div>
     <div class="sync-body">
-      <p class="sync-desc" style="margin-bottom:8px;">选择要生成的范围，生成后<strong>手机长按图片即可保存到相册</strong>或直接发给好友：</p>
+      <p class="sync-desc" style="margin-bottom:8px;">选择要生成的范围，生成后<strong>手机长按图片存相册</strong>即可；每张图底部都会自动附上<strong>恢复进度二维码</strong>，以后微信长按扫图就能继续编辑：</p>
       <div class="img-export-scopes" id="imgScopeBar">
         <button type="button" class="btn btn-primary" data-scope="food">食物系 + 其他 (78款)</button>
         <button type="button" class="btn" data-scope="animal">小动物 (156款)</button>
         <button type="button" class="btn" data-scope="bonus">福利稿 (21款)</button>
         <button type="button" class="btn" data-scope="unclaimed">未认领 / 未开售 (35款)</button>
         <button type="button" class="btn" data-scope="all">全部 290 款总图</button>
+        <button type="button" class="btn" data-scope="color:pink_red"><span class="color-dot" style="background:#E07A8B"></span>粉红系</button>
+        <button type="button" class="btn" data-scope="color:yellow_orange"><span class="color-dot" style="background:#E8A938"></span>橙黄系</button>
+        <button type="button" class="btn" data-scope="color:green"><span class="color-dot" style="background:#5C9A6E"></span>绿色系</button>
+        <button type="button" class="btn" data-scope="color:blue"><span class="color-dot" style="background:#4E8BB8"></span>蓝色系</button>
+        <button type="button" class="btn" data-scope="color:purple"><span class="color-dot" style="background:#8F6EB8"></span>紫色系</button>
+        <button type="button" class="btn" data-scope="color:brown"><span class="color-dot" style="background:#9E6F4E"></span>棕咖奶茶系</button>
       </div>
       <div class="img-export-status" id="imgExportStatus">点击上方按钮开始生成高清打卡图</div>
       <div class="img-preview-wrap" id="imgPreviewWrap">
@@ -1096,38 +1254,57 @@
       </div>
       <div class="sync-row" id="imgDownloadRow" style="display:none;">
         <button class="btn btn-primary" id="btnDownloadCanvasImg">下载图片文件（电脑端）</button>
-        <span style="font-size:11.5px;color:var(--muted);align-self:center;">手机端直接长按上方图片保存</span>
+        <button class="btn" id="btnMarkImgSaved">我已长按存相册</button>
+        <span style="font-size:11.5px;color:var(--muted);align-self:center;">手机端长按上方图片即可保存</span>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Gentle one-time backup reminder bar -->
+<!-- Gentle backup reminder bar -->
 <div class="backup-tip-bar" id="backupTipBar">
-  <span>已暂存本机 · 防清缓存丢失，建议点微信右上角「收藏」或保存进度链接发给自己</span>
+  <span>已暂存本机 · 防清缓存或换浏览器丢失，建议保存进度链接或存带二维码的打卡图</span>
   <div class="backup-tip-actions">
-    <button type="button" class="backup-tip-btn" id="btnTipSave">去保存</button>
+    <button type="button" class="backup-tip-btn" id="btnTipSave">去备份</button>
     <button type="button" class="backup-tip-close" id="btnTipClose" aria-label="关闭提示">×</button>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast"><span id="toastText"></span><button type="button" class="toast-action" id="toastAction" style="display:none;"></button></div>
 
-<script src="items.js?v=290"></script>
+<script src="items.js?v=290_s2"></script>
+<script src="qrcode.js?v=1"></script>
 <script>
 const ITEMS = window.CHAGAO_ITEMS || [];
 
-const SECTIONS = [
+const THEME_SECTIONS = [
   { key: "food",      title: "食物系 + 其他" },
   { key: "animal",    title: "小动物" },
   { key: "bonus",     title: "福利稿" },
   { key: "unclaimed", title: "未认领 / 未开售" }
 ];
 
+const COLOR_SECTIONS = [
+  { key: "pink_red",      title: "粉红系",     dot: "#E07A8B" },
+  { key: "yellow_orange", title: "橙黄系",     dot: "#E8A938" },
+  { key: "green",         title: "绿色系",     dot: "#5C9A6E" },
+  { key: "blue",          title: "蓝色系",     dot: "#4E8BB8" },
+  { key: "purple",        title: "紫色系",     dot: "#8F6EB8" },
+  { key: "brown",         title: "棕咖奶茶系", dot: "#9E6F4E" }
+];
+
 const STORAGE_KEY = "chagao_checklist_status_v3";
+const META_KEY = "chagao_checklist_meta_v1";
 const OWN_CODE_KEY = "chagao_checklist_own_code_v2";
 const LAST_BACKUP_CODE_KEY = "chagao_checklist_last_backup_v2";
-const TIP_DISMISSED_KEY = "chagao_checklist_tip_dismissed_v1";
+const TIP_DISMISSED_AT_KEY = "chagao_checklist_tip_dismissed_at_v2";
+const UNDO_KEY = "chagao_checklist_undo_v1";
+const ENV_DISMISSED_KEY = "chagao_env_banner_dismissed_v1";
+const COOKIE_NAME = "chagao_s2";
+const IDB_NAME = "chagao_checklist_db";
+const IDB_STORE = "kv";
+const CANONICAL_SITE_URL = "https://chacha-gallery.github.io/";
+
 const STATUS_META = {
   owned:    { label: "已拥有", icon: "check", overlay: "rgba(36, 79, 67, 0.86)",  canvasMark: "✓ " },
   buying:   { label: "购买中", icon: "check", overlay: "rgba(38, 88, 118, 0.86)", canvasMark: "✓ " },
@@ -1141,90 +1318,308 @@ const CHECK_CIRCLE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentCo
 const STAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2.8 14.9 8.7 21.4 9.6 16.7 14.2 17.8 20.6 12 17.6 6.2 20.6 7.3 14.2 2.6 9.6 9.1 8.7 12 2.8"/></svg>';
 const TINY_CHECK_SVG = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.2l2.6 2.8L10 3"/></svg>';
 
+// Stable bit-slot mapping derived from permanent item IDs (item_001 -> slot 0, etc.)
+// so reordering, moving categories, or inserting new items in items.js never breaks old backup links.
+const ITEM_SLOT_BY_ID = new Map();
+const ITEM_ID_BY_SLOT = new Map();
+let MAX_SLOT = -1;
+(function buildStableSlots() {
+  const deferred = [];
+  for (let i = 0; i < ITEMS.length; i++) {
+    const it = ITEMS[i];
+    let slot = -1;
+    if (Number.isInteger(it.slot) && it.slot >= 0) {
+      slot = it.slot;
+    } else {
+      const m = String(it.id || "").match(/^item_0*(\d+)$/);
+      if (m) {
+        const n = parseInt(m[1], 10);
+        if (n >= 1) slot = n - 1;
+      }
+    }
+    if (slot >= 0 && !ITEM_ID_BY_SLOT.has(slot)) {
+      ITEM_SLOT_BY_ID.set(it.id, slot);
+      ITEM_ID_BY_SLOT.set(slot, it.id);
+      if (slot > MAX_SLOT) MAX_SLOT = slot;
+    } else {
+      deferred.push({ it, idx: i });
+    }
+  }
+  for (const { it, idx } of deferred) {
+    let slot = !ITEM_ID_BY_SLOT.has(idx) ? idx : MAX_SLOT + 1;
+    while (ITEM_ID_BY_SLOT.has(slot)) slot++;
+    ITEM_SLOT_BY_ID.set(it.id, slot);
+    ITEM_ID_BY_SLOT.set(slot, it.id);
+    if (slot > MAX_SLOT) MAX_SLOT = slot;
+  }
+})();
+
 let state = {};
+let localUpdatedAt = 0;
+let localHistoryCodes = [];
 let isViewingShared = false;
-let sharedModeKind = ""; // "conflict" | "empty_local" | ""
+let sharedModeKind = ""; // "conflict" | "empty_local" | "older_link_kept" | ""
+let sharedLinkIsNewer = false;
+let pendingSharedState = null;
+let pendingSharedCount = 0;
 let localCountAtLoad = 0;
+let userHasInteracted = false;
+let persistedStorageRequested = false;
+let groupMode = "cat"; // "cat" | "color"
 let currentCat = "all";
 let currentFilter = "all";
 let currentQuery = "";
 let activeModalId = null;
 let lastExportDataUrl = "";
 let lastExportFilename = "茶稿打卡总览图.jpg";
+let undoSnapshot = null;
 const cardEls = new Map();
 const sectionEls = new Map();
 
-function loadLocalState() {
+function getActiveSections() {
+  return groupMode === "color" ? COLOR_SECTIONS : THEME_SECTIONS;
+}
+
+function getItemGroupKey(it) {
+  return groupMode === "color" ? (it.color || "brown") : it.cat;
+}
+
+function sanitizeState(rawObj) {
   const out = {};
+  if (!rawObj || typeof rawObj !== "object") return out;
+  for (const [k, v] of Object.entries(rawObj)) {
+    if (STATUS_META[v] && ITEM_SLOT_BY_ID.has(k)) out[k] = v;
+  }
+  return out;
+}
+
+function readCookie(name) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const parts = (document.cookie || "").split("; ");
+    const prefix = name + "=";
+    for (const p of parts) {
+      if (p.startsWith(prefix)) return decodeURIComponent(p.slice(prefix.length));
+    }
+  } catch (e) {}
+  return "";
+}
+
+function writeCookie(name, value) {
+  try {
+    if (window.location.protocol === "file:") return;
+    const encoded = encodeURIComponent(value || "");
+    const maxAge = value ? 31536000 : 0;
+    document.cookie = `${name}=${encoded}; max-age=${maxAge}; path=/; SameSite=Lax`;
+  } catch (e) {}
+}
+
+function openProgressDB() {
+  return new Promise(resolve => {
+    if (typeof indexedDB === "undefined") {
+      resolve(null);
+      return;
+    }
+    try {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch (e) {
+      resolve(null);
+    }
+  });
+}
+
+async function saveToIndexedDB(record) {
+  const db = await openProgressDB();
+  if (!db) return;
+  try {
+    await new Promise(resolve => {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put(record, "progress");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch (e) {}
+}
+
+async function loadFromIndexedDB() {
+  const db = await openProgressDB();
+  if (!db) return null;
+  try {
+    return await new Promise(resolve => {
+      const tx = db.transaction(IDB_STORE, "readonly");
+      const req = tx.objectStore(IDB_STORE).get("progress");
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch (e) {
+    return null;
+  }
+}
+
+function requestPersistentStorageOnce() {
+  if (persistedStorageRequested) return;
+  persistedStorageRequested = true;
+  try {
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persist().catch(() => {});
+    }
+  } catch (e) {}
+}
+
+function loadLocalMeta() {
+  let updatedAt = 0;
+  let historyCodes = [];
+  try {
+    const raw = localStorage.getItem(META_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === "object") {
-        for (const [k, v] of Object.entries(parsed)) {
-          if (STATUS_META[v]) out[k] = v;
+        if (typeof parsed.updatedAt === "number" && parsed.updatedAt > 0) updatedAt = parsed.updatedAt;
+        if (Array.isArray(parsed.historyCodes)) {
+          historyCodes = parsed.historyCodes.filter(c => typeof c === "string" && c.startsWith("v2:")).slice(-25);
         }
       }
     }
   } catch (e) {}
+  try {
+    const own = localStorage.getItem(OWN_CODE_KEY);
+    if (own && own.startsWith("v2:") && !historyCodes.includes(own)) {
+      historyCodes.push(own);
+    }
+  } catch (e) {}
+  return { updatedAt, historyCodes };
+}
+
+function loadLocalState() {
+  let out = {};
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      out = sanitizeState(JSON.parse(raw));
+    }
+  } catch (e) {}
+  if (Object.keys(out).length === 0) {
+    const cookieVal = readCookie(COOKIE_NAME);
+    if (cookieVal && cookieVal.startsWith("v2:")) {
+      const decoded = decodeStateCode(cookieVal);
+      if (decoded && Object.keys(decoded).length > 0) {
+        out = decoded;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(out));
+          localStorage.setItem(OWN_CODE_KEY, encodeStateCode(out));
+        } catch (e) {}
+      }
+    }
+  }
   return out;
 }
 
-function saveLocalState(obj) {
+function saveLocalState(obj, opts) {
+  const options = opts || {};
+  const clean = sanitizeState(obj);
+  const code = encodeStateCode(clean);
+  const now = options.updatedAt || Date.now();
+  localUpdatedAt = now;
+  if (Object.keys(clean).length > 0) {
+    localHistoryCodes = localHistoryCodes.filter(c => c !== code);
+    localHistoryCodes.push(code);
+    if (localHistoryCodes.length > 25) localHistoryCodes = localHistoryCodes.slice(-25);
+  }
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
-    localStorage.setItem(OWN_CODE_KEY, encodeStateCode(obj));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
+    localStorage.setItem(OWN_CODE_KEY, code);
+    localStorage.setItem(META_KEY, JSON.stringify({ updatedAt: localUpdatedAt, historyCodes: localHistoryCodes }));
   } catch (e) {}
+  writeCookie(COOKIE_NAME, Object.keys(clean).length > 0 ? code : "");
+  saveToIndexedDB({ code, updatedAt: localUpdatedAt, historyCodes: localHistoryCodes });
+  if (Object.keys(clean).length > 0) requestPersistentStorageOnce();
+}
+
+function encodeTimestampMinutes(ms) {
+  const mins = Math.floor((ms || Date.now()) / 60000);
+  return mins > 0 ? mins.toString(36) : "";
+}
+
+function extractLinkTimestamp(input) {
+  if (!input) return 0;
+  const m = String(input).match(/(?:#|\?|&)t=([0-9a-z]+)/i);
+  if (!m) return 0;
+  const mins = parseInt(m[1], 36);
+  if (!Number.isFinite(mins) || mins < 20000000 || mins > 90000000) return 0;
+  return mins * 60000;
 }
 
 function syncUrlHash() {
   if (window.location.protocol === "file:") return;
   const count = Object.keys(state).length;
+  const tPart = (!isViewingShared && localUpdatedAt > 0) ? "&t=" + encodeTimestampMinutes(localUpdatedAt) : "";
   const target = count > 0
-    ? getBasePageUrl() + window.location.search + "#s=" + encodeStateCode(state)
+    ? getBasePageUrl() + window.location.search + "#s=" + encodeStateCode(state) + tPart
     : getBasePageUrl() + window.location.search;
   try {
     history.replaceState(null, "", target);
   } catch (e) {}
 }
 
+function hasUnbackedChanges() {
+  const count = Object.keys(state).length;
+  if (count === 0 || isViewingShared) return false;
+  let lastBacked = "";
+  try { lastBacked = localStorage.getItem(LAST_BACKUP_CODE_KEY) || ""; } catch (e) {}
+  return encodeStateCode(state) !== lastBacked;
+}
+
 function markBackedUp() {
   try {
     localStorage.setItem(LAST_BACKUP_CODE_KEY, encodeStateCode(state));
-    localStorage.setItem(TIP_DISMISSED_KEY, "1");
+    localStorage.removeItem(TIP_DISMISSED_AT_KEY);
   } catch (e) {}
   updateBackupIndicators();
+  updateStats();
   document.getElementById("backupTipBar").classList.remove("show");
 }
 
 function updateBackupIndicators() {
   const btn = document.getElementById("btnShare");
+  const tipBar = document.getElementById("backupTipBar");
   if (!btn) return;
   const count = Object.keys(state).length;
-  if (count === 0 || isViewingShared) {
-    btn.classList.remove("has-unsaved");
-    return;
-  }
-  let lastBacked = "";
-  try { lastBacked = localStorage.getItem(LAST_BACKUP_CODE_KEY) || ""; } catch (e) {}
-  const cur = encodeStateCode(state);
-  const unsaved = cur !== lastBacked;
+  const unsaved = hasUnbackedChanges();
   btn.classList.toggle("has-unsaved", unsaved);
 
-  let dismissed = false;
-  try { dismissed = localStorage.getItem(TIP_DISMISSED_KEY) === "1"; } catch (e) {}
-  if (unsaved && !dismissed && count >= 3) {
-    document.getElementById("backupTipBar").classList.add("show");
+  if (!unsaved || count < 3) {
+    if (tipBar) tipBar.classList.remove("show");
+    return;
   }
+
+  let dismissedAt = -1;
+  try {
+    const raw = localStorage.getItem(TIP_DISMISSED_AT_KEY);
+    if (raw !== null) dismissedAt = parseInt(raw, 10);
+  } catch (e) {}
+
+  // Show initially at >= 3 marks; if user dismissed it, gently remind again only after +15 more marks.
+  const shouldShow = Number.isNaN(dismissedAt) || dismissedAt < 0 || (count - dismissedAt >= 15);
+  if (tipBar) tipBar.classList.toggle("show", shouldShow);
 }
 
 function encodeStateCode(stObj) {
-  const bitCount = ITEMS.length * 2;
+  if (MAX_SLOT < 0) return "v2:";
+  const bitCount = (MAX_SLOT + 1) * 2;
   const bytes = new Uint8Array(Math.ceil(bitCount / 8));
-  for (let i = 0; i < ITEMS.length; i++) {
-    const code = STATUS_TO_CODE[stObj[ITEMS[i].id] || ""] || 0;
+  for (const [id, st] of Object.entries(stObj || {})) {
+    const code = STATUS_TO_CODE[st] || 0;
     if (!code) continue;
-    const bitPos = i * 2;
+    const slot = ITEM_SLOT_BY_ID.get(id);
+    if (slot === undefined) continue;
+    const bitPos = slot * 2;
     bytes[bitPos >> 3] |= (code << (bitPos & 7));
   }
   let end = bytes.length;
@@ -1254,26 +1649,37 @@ function decodeStateCode(input) {
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   const out = {};
-  for (let i = 0; i < ITEMS.length; i++) {
-    const bitPos = i * 2;
+  const maxDecodedSlot = Math.min(MAX_SLOT, bytes.length * 4 - 1);
+  for (let slot = 0; slot <= maxDecodedSlot; slot++) {
+    const id = ITEM_ID_BY_SLOT.get(slot);
+    if (!id) continue;
+    const bitPos = slot * 2;
     const idx = bitPos >> 3;
     const code = idx < bytes.length ? ((bytes[idx] >> (bitPos & 7)) & 3) : 0;
     if (code >= 1 && code <= 3) {
-      out[ITEMS[i].id] = CODE_TO_STATUS[code];
+      out[id] = CODE_TO_STATUS[code];
     }
   }
   return out;
 }
 
 function getBasePageUrl() {
+  if (window.location.protocol === "file:") return CANONICAL_SITE_URL;
   return window.location.origin + window.location.pathname;
 }
 
 function buildShareUrl() {
-  return getBasePageUrl() + "#s=" + encodeStateCode(state);
+  const base = getBasePageUrl();
+  if (Object.keys(state).length === 0) return base;
+  const ts = (!isViewingShared && localUpdatedAt > 0) ? localUpdatedAt : Date.now();
+  return base + "#s=" + encodeStateCode(state) + "&t=" + encodeTimestampMinutes(ts);
 }
 
 function loadInitialState() {
+  const meta = loadLocalMeta();
+  localUpdatedAt = meta.updatedAt;
+  localHistoryCodes = meta.historyCodes;
+
   const localState = loadLocalState();
   const localCount = Object.keys(localState).length;
   const localCode = encodeStateCode(localState);
@@ -1285,6 +1691,7 @@ function loadInitialState() {
     if (shared !== null) {
       const sharedCount = Object.keys(shared).length;
       const sharedCode = encodeStateCode(shared);
+      const linkTs = extractLinkTimestamp(hash);
       if (sharedCode === localCode) {
         state = localState;
         isViewingShared = false;
@@ -1294,9 +1701,32 @@ function loadInitialState() {
         return;
       }
       if (sharedCount > 0) {
+        if (localCount === 0) {
+          state = shared;
+          isViewingShared = true;
+          sharedModeKind = "empty_local";
+          sharedLinkIsNewer = false;
+          updateShareBanner();
+          return;
+        }
+        // Local device already has progress: check if the opened link is an older snapshot
+        // (e.g., reopening an old WeChat Favorite or old backup link).
+        const isOwnOlder = localHistoryCodes.includes(sharedCode);
+        const isOlderByTime = linkTs > 0 && localUpdatedAt > 0 && (localUpdatedAt - linkTs > 60000);
+        if (isOwnOlder || isOlderByTime) {
+          state = localState;
+          isViewingShared = false;
+          sharedModeKind = "older_link_kept";
+          pendingSharedState = shared;
+          pendingSharedCount = sharedCount;
+          syncUrlHash();
+          updateShareBanner();
+          return;
+        }
         state = shared;
         isViewingShared = true;
-        sharedModeKind = localCount > 0 ? "conflict" : "empty_local";
+        sharedModeKind = "conflict";
+        sharedLinkIsNewer = linkTs > 0 && localUpdatedAt > 0 && (linkTs - localUpdatedAt > 60000);
         updateShareBanner();
         return;
       }
@@ -1309,8 +1739,38 @@ function loadInitialState() {
   updateShareBanner();
 }
 
+async function tryRestoreFromIndexedDB() {
+  if (isViewingShared || userHasInteracted || Object.keys(state).length > 0) return;
+  const rec = await loadFromIndexedDB();
+  if (!rec || !rec.code || userHasInteracted || isViewingShared || Object.keys(state).length > 0) return;
+  const decoded = decodeStateCode(rec.code);
+  if (!decoded || Object.keys(decoded).length === 0) return;
+  state = decoded;
+  if (typeof rec.updatedAt === "number" && rec.updatedAt > 0) localUpdatedAt = rec.updatedAt;
+  if (Array.isArray(rec.historyCodes)) localHistoryCodes = rec.historyCodes.slice(-25);
+  saveLocalState(state, { updatedAt: localUpdatedAt || Date.now() });
+  syncUrlHash();
+  syncAllCardViews();
+  updateBackupIndicators();
+  showToast(`已自动从本机备份恢复 ${Object.keys(state).length} 条记录`);
+}
+
 function updateShareBanner() {
   const banner = document.getElementById("shareBanner");
+  const adoptBtn = document.getElementById("btnAdoptShared");
+  const exitBtn = document.getElementById("btnExitShared");
+  banner.classList.remove("warn");
+
+  if (sharedModeKind === "older_link_kept" && pendingSharedState) {
+    const localCnt = Object.keys(state).length;
+    document.getElementById("shareBannerText").textContent =
+      `检测到打开的是较早的进度链接（已标 ${pendingSharedCount} 款），已自动为你保留本机更新的进度（已标 ${localCnt} 款）`;
+    adoptBtn.textContent = "仍要预览该旧链接";
+    exitBtn.textContent = "知道了";
+    banner.classList.add("show", "warn");
+    return;
+  }
+
   if (!isViewingShared) {
     banner.classList.remove("show");
     return;
@@ -1323,39 +1783,105 @@ function updateShareBanner() {
     if (st === "buying") buying++;
     if (st === "wishlist") wishlist++;
   }
-  const adoptBtn = document.getElementById("btnAdoptShared");
-  const exitBtn = document.getElementById("btnExitShared");
   if (sharedModeKind === "empty_local") {
     document.getElementById("shareBannerText").textContent =
-      `已从链接加载进度（已标 ${totalMarked} 款：已拥有 ${owned}、购买中 ${buying}、待购买 ${wishlist}）。如这是你自己的记录请保存到本机；如是好友分享的请新建空白表`;
+      `已从链接加载进度（已标 ${totalMarked} 款：已拥有 ${owned}、购买中 ${buying}、待购买 ${wishlist}）。直接勾选会自动保存到本机；如是好友分享的请点右侧新建空白表`;
     adoptBtn.textContent = "这是我的，保存到本机";
     exitBtn.textContent = "这是好友的，新建空白表";
   } else {
+    const newerHint = sharedLinkIsNewer ? "（此链接比本机更新）" : "";
     document.getElementById("shareBannerText").textContent =
-      `正在预览链接中的进度（已标 ${totalMarked} 款：已拥有 ${owned}、购买中 ${buying}、待购买 ${wishlist}），你本机原有的 ${localCountAtLoad} 款记录未被覆盖`;
-    adoptBtn.textContent = "用此链接覆盖我的进度";
+      `正在预览链接中的进度${newerHint}（已标 ${totalMarked} 款：已拥有 ${owned}、购买中 ${buying}、待购买 ${wishlist}），你本机原有的 ${localCountAtLoad} 款记录未被覆盖`;
+    adoptBtn.textContent = sharedLinkIsNewer ? "同步此新进度到本机" : "用此链接覆盖我的进度";
     exitBtn.textContent = `切回我的清单（${localCountAtLoad}款）`;
   }
   banner.classList.add("show");
 }
 
-function clearHashFromUrl() {
-  if (window.location.hash) {
-    try {
-      history.replaceState(null, "", getBasePageUrl() + window.location.search);
-    } catch (e) {
-      window.location.hash = "";
-    }
+function saveUndoSnapshot(prevState, label) {
+  const clean = sanitizeState(prevState);
+  const count = Object.keys(clean).length;
+  if (count === 0) {
+    undoSnapshot = null;
+    return;
   }
+  undoSnapshot = { code: encodeStateCode(clean), count, label: label || "上一次进度", savedAt: Date.now() };
+  try { localStorage.setItem(UNDO_KEY, JSON.stringify(undoSnapshot)); } catch (e) {}
+}
+
+function performUndo() {
+  let snap = undoSnapshot;
+  if (!snap) {
+    try {
+      const raw = localStorage.getItem(UNDO_KEY);
+      if (raw) snap = JSON.parse(raw);
+    } catch (e) {}
+  }
+  if (!snap || !snap.code) {
+    showToast("没有可撤销的记录");
+    return;
+  }
+  const restored = decodeStateCode(snap.code);
+  if (!restored) return;
+  state = restored;
+  isViewingShared = false;
+  sharedModeKind = "";
+  pendingSharedState = null;
+  undoSnapshot = null;
+  try { localStorage.removeItem(UNDO_KEY); } catch (e) {}
+  saveLocalState(state);
+  syncUrlHash();
+  syncAllCardViews();
+  updateBackupIndicators();
+  showToast(`已撤销，恢复了之前的 ${Object.keys(state).length} 条记录`);
 }
 
 let toastTimer = null;
-function showToast(msg) {
+function showToast(msg, options) {
+  const opts = options || {};
   const el = document.getElementById("toast");
-  el.textContent = msg;
+  const textEl = document.getElementById("toastText");
+  const actionEl = document.getElementById("toastAction");
+  textEl.textContent = msg;
+  if (opts.actionLabel && typeof opts.onAction === "function") {
+    actionEl.textContent = opts.actionLabel;
+    actionEl.style.display = "";
+    actionEl.onclick = () => {
+      el.classList.remove("show", "has-action");
+      clearTimeout(toastTimer);
+      opts.onAction();
+    };
+    el.classList.add("has-action");
+  } else {
+    actionEl.style.display = "none";
+    actionEl.onclick = null;
+    el.classList.remove("has-action");
+  }
   el.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+  toastTimer = setTimeout(() => {
+    el.classList.remove("show", "has-action");
+  }, opts.duration || (opts.actionLabel ? 7500 : 2400));
+}
+
+function detectEphemeralBrowser() {
+  try {
+    if (sessionStorage.getItem(ENV_DISMISSED_KEY) === "1") return;
+  } catch (e) {}
+  const ua = navigator.userAgent || "";
+  let appName = "";
+  if (/xhs|xiaohongshu|discover/i.test(ua)) appName = "小红书";
+  else if (/weibo/i.test(ua)) appName = "微博";
+  else if (/aweme|bytedance|musical_ly/i.test(ua)) appName = "抖音";
+  else if (/kwai/i.test(ua)) appName = "快手";
+  else if (/biliapp/i.test(ua)) appName = "B站";
+  if (!appName) return;
+  const banner = document.getElementById("envBanner");
+  const text = document.getElementById("envBannerText");
+  if (text) {
+    text.textContent = `提示：当前在${appName}内置浏览器中打开，关闭后进度较易被清空。建议点右上角「在浏览器打开」，或勾选后点「保存进度」/「存打卡图」留存。`;
+  }
+  if (banner) banner.classList.add("show");
 }
 
 function copyText(text, successMsg) {
@@ -1403,44 +1929,85 @@ function createPillButtonsHtml() {
   ).join("");
 }
 
+function renderCatTabs() {
+  const wrap = document.getElementById("catTabsWrap");
+  const secs = getActiveSections();
+  const allLabel = groupMode === "color" ? "全部色系" : "全部分类";
+  let html = `<button class="cat-tab${currentCat === "all" ? " active" : ""}" data-cat="all">${allLabel} <span class="cnt" id="cat-cnt-all">${ITEMS.length}</span></button>`;
+  for (const sec of secs) {
+    const cnt = ITEMS.filter(it => getItemGroupKey(it) === sec.key).length;
+    const dotHtml = sec.dot ? `<span class="color-dot" style="background:${sec.dot}"></span>` : "";
+    html += `<button class="cat-tab${currentCat === sec.key ? " active" : ""}" data-cat="${sec.key}">${dotHtml}${sec.title} <span class="cnt" id="cat-cnt-${sec.key}">${cnt}</span></button>`;
+  }
+  wrap.innerHTML = html;
+}
+
+function getSectionItems(secKey) {
+  const list = ITEMS.filter(it => getItemGroupKey(it) === secKey);
+  if (groupMode !== "color") return list;
+  const shopCnt = {};
+  for (const it of list) {
+    if (it.shop) shopCnt[it.shop] = (shopCnt[it.shop] || 0) + 1;
+  }
+  return [...list].sort((a, b) => {
+    const ha = a.shop ? 0 : 1, hb = b.shop ? 0 : 1;
+    if (ha !== hb) return ha - hb;
+    const ca = shopCnt[a.shop] || 0, cb = shopCnt[b.shop] || 0;
+    if (ca !== cb) return cb - ca;
+    if (a.shop !== b.shop) return (a.shop || "").localeCompare(b.shop || "");
+    return Number(a.num) - Number(b.num);
+  });
+}
+
 function renderSections() {
   const main = document.getElementById("mainContainer");
   const emptyEl = document.getElementById("emptyState");
-  const pillsHtml = createPillButtonsHtml();
+  main.querySelectorAll(".section-block").forEach(el => el.remove());
+  sectionEls.clear();
 
-  for (const sec of SECTIONS) {
-    const secItems = ITEMS.filter(it => it.cat === sec.key);
+  const pillsHtml = createPillButtonsHtml();
+  const secs = getActiveSections();
+
+  for (const sec of secs) {
+    const secItems = getSectionItems(sec.key);
     const block = document.createElement("section");
     block.className = "section-block";
     block.dataset.cat = sec.key;
 
     const hdr = document.createElement("div");
     hdr.className = "section-hdr";
-    hdr.innerHTML = `<span class="sec-title">${sec.title}</span><span class="sec-badge" id="sec-badge-${sec.key}">共 ${secItems.length} 款</span>`;
+    const dotHtml = sec.dot ? `<span class="sec-color-dot" style="background:${sec.dot}"></span>` : "";
+    hdr.innerHTML = `${dotHtml}<span class="sec-title">${sec.title}</span><span class="sec-badge" id="sec-badge-${sec.key}">共 ${secItems.length} 款</span>`;
     block.appendChild(hdr);
 
     const grid = document.createElement("div");
     grid.className = "grid";
 
     for (const it of secItems) {
+      let card = cardEls.get(it.id);
       const st = state[it.id] || "";
-      const card = document.createElement("article");
-      card.className = "card";
-      card.dataset.id = it.id;
-      card.dataset.status = st;
-      card.innerHTML = `
-        <div class="card-hdr">
-          <span class="card-num">${it.num}</span>
-          <div class="card-title" title="${escapeHtml(it.title)}">${escapeHtml(it.title)}</div>
-        </div>
-        <div class="card-art" data-open="${it.id}">
-          <img src="${it.img}" alt="${escapeHtml(it.title)}" loading="lazy" decoding="async">
-          ${it.note ? `<div class="card-note">${escapeHtml(it.note)}</div>` : ""}
-          <div class="status-overlay">${overlayHtml(st)}</div>
-        </div>
-        <div class="card-footer">${pillsHtml}</div>
-      `;
-      cardEls.set(it.id, card);
+      if (!card) {
+        card = document.createElement("article");
+        card.className = "card";
+        card.dataset.id = it.id;
+        card.dataset.status = st;
+        card.innerHTML = `
+          <div class="card-hdr">
+            <span class="card-num">${it.num}</span>
+            <div class="card-title" title="${escapeHtml(it.title)}">${escapeHtml(it.title)}</div>
+          </div>
+          <div class="card-art" data-open="${it.id}">
+            <img src="${it.img}" alt="${escapeHtml(it.title)}" loading="lazy" decoding="async">
+            ${it.note ? `<div class="card-note">${escapeHtml(it.note)}</div>` : ""}
+            <div class="status-overlay">${overlayHtml(st)}</div>
+          </div>
+          <div class="card-footer">${pillsHtml}</div>
+        `;
+        cardEls.set(it.id, card);
+      } else {
+        card.dataset.status = st;
+        card.querySelector(".status-overlay").innerHTML = overlayHtml(st);
+      }
       grid.appendChild(card);
     }
 
@@ -1466,17 +2033,38 @@ function syncAllCardViews() {
 }
 
 function setStatus(id, st) {
+  userHasInteracted = true;
+
+  // In conflict preview mode (viewing someone else's/external link while local records exist),
+  // prevent silent unpersisted edits and guide user explicitly.
+  if (isViewingShared && sharedModeKind === "conflict") {
+    showToast("当前在预览外部链接，请先点顶部「切回我的清单」或「覆盖我的进度」", { duration: 3200 });
+    return;
+  }
+
   const next = (state[id] === st) ? "" : st;
   if (next) state[id] = next;
   else delete state[id];
 
-  if (!isViewingShared) {
-    saveLocalState(state);
-    syncUrlHash();
-    updateBackupIndicators();
-  } else {
-    syncUrlHash();
+  // Auto-adopt when editing from empty_local link mode so new checkmarks are never silently lost!
+  let justAutoAdopted = false;
+  if (isViewingShared && sharedModeKind === "empty_local") {
+    isViewingShared = false;
+    sharedModeKind = "";
+    justAutoAdopted = true;
+  } else if (sharedModeKind === "older_link_kept") {
+    sharedModeKind = "";
+    pendingSharedState = null;
+  }
+
+  saveLocalState(state);
+  syncUrlHash();
+  updateBackupIndicators();
+  if (justAutoAdopted || !isViewingShared) {
     updateShareBanner();
+  }
+  if (justAutoAdopted) {
+    showToast("已自动接管并保存为你的本机进度");
   }
 
   const card = cardEls.get(id);
@@ -1493,17 +2081,15 @@ function setStatus(id, st) {
 
 function updateStats() {
   const total = ITEMS.length;
-  const catCounts = { all: total, food: 0, animal: 0, bonus: 0, unclaimed: 0 };
-  for (const it of ITEMS) {
-    if (catCounts[it.cat] !== undefined) catCounts[it.cat]++;
+  const secs = getActiveSections();
+  const allCntEl = document.getElementById("cat-cnt-all");
+  if (allCntEl) allCntEl.textContent = total;
+  for (const sec of secs) {
+    const el = document.getElementById("cat-cnt-" + sec.key);
+    if (el) el.textContent = ITEMS.filter(it => getItemGroupKey(it) === sec.key).length;
   }
-  document.getElementById("cat-cnt-all").textContent = catCounts.all;
-  document.getElementById("cat-cnt-food").textContent = catCounts.food;
-  document.getElementById("cat-cnt-animal").textContent = catCounts.animal;
-  document.getElementById("cat-cnt-bonus").textContent = catCounts.bonus;
-  document.getElementById("cat-cnt-unclaimed").textContent = catCounts.unclaimed;
 
-  const scoped = currentCat === "all" ? ITEMS : ITEMS.filter(it => it.cat === currentCat);
+  const scoped = currentCat === "all" ? ITEMS : ITEMS.filter(it => getItemGroupKey(it) === currentCat);
   const scopeTotal = scoped.length;
   const counts = { owned: 0, buying: 0, wishlist: 0, none: 0 };
   for (const it of scoped) {
@@ -1531,17 +2117,21 @@ function updateStats() {
       if (state[it.id] === "owned") allOwned++;
     }
   }
+  let suffix = " · 本机自动暂存";
+  if (isViewingShared) suffix = " · 链接预览中";
+  else if (allMarked > 0 && !hasUnbackedChanges()) suffix = " · 已备份";
   document.getElementById("summaryText").textContent =
-    `共 ${total} 款 · 已标 ${allMarked}（已拥有 ${allOwned}）${isViewingShared ? " · 分享预览中" : " · 自动保存"}`;
+    `共 ${total} 款 · 已标 ${allMarked}（已拥有 ${allOwned}）${suffix}`;
 }
 
 function applyFilters() {
   const q = currentQuery.trim().toLowerCase();
   let totalVisible = 0;
 
-  for (const sec of SECTIONS) {
+  for (const sec of getActiveSections()) {
     const block = sectionEls.get(sec.key);
-    const secItems = ITEMS.filter(it => it.cat === sec.key);
+    if (!block) continue;
+    const secItems = ITEMS.filter(it => getItemGroupKey(it) === sec.key);
     let secVisible = 0;
 
     if (currentCat !== "all" && currentCat !== sec.key) {
@@ -1557,7 +2147,7 @@ function applyFilters() {
 
       let okQuery = true;
       if (q) {
-        const hay = (it.num + " " + it.title + " " + it.note).toLowerCase();
+        const hay = (it.num + " " + it.title + " " + (it.shop || "") + " " + it.note).toLowerCase();
         okQuery = hay.includes(q);
       }
 
@@ -1608,9 +2198,23 @@ function closeModal() {
   document.getElementById("modal").classList.remove("open");
 }
 
+function refreshSyncQrIfVisible() {
+  const wrap = document.getElementById("syncQrWrap");
+  const img = document.getElementById("syncQrImg");
+  if (!wrap || !wrap.classList.contains("show") || !window.ChagaoQR) return;
+  try {
+    img.src = window.ChagaoQR.toDataUrl(buildShareUrl(), 240, { quiet: 4 });
+  } catch (e) {}
+}
+
 function openSyncModal() {
   document.getElementById("shareUrlBox").value = buildShareUrl();
   document.getElementById("importCodeBox").value = "";
+  const nativeBtn = document.getElementById("btnNativeShare");
+  if (nativeBtn) {
+    nativeBtn.style.display = (typeof navigator.share === "function") ? "" : "none";
+  }
+  refreshSyncQrIfVisible();
   document.getElementById("syncModal").classList.add("open");
 }
 
@@ -1665,6 +2269,14 @@ function initEvents() {
     if (e.target.id === "syncModal") closeSyncModal();
   });
 
+  const envClose = document.getElementById("btnEnvClose");
+  if (envClose) {
+    envClose.addEventListener("click", () => {
+      document.getElementById("envBanner").classList.remove("show");
+      try { sessionStorage.setItem(ENV_DISMISSED_KEY, "1"); } catch (e) {}
+    });
+  }
+
   document.getElementById("btnExportImg").addEventListener("click", openImgModal);
   document.getElementById("btnJumpExportImg").addEventListener("click", () => {
     closeSyncModal();
@@ -1686,7 +2298,13 @@ function initEvents() {
     a.href = lastExportDataUrl;
     a.download = lastExportFilename;
     a.click();
-    showToast("已开始下载打卡图片");
+    markBackedUp();
+    showToast("已开始下载打卡图片（含底部恢复二维码）");
+  });
+  document.getElementById("btnMarkImgSaved").addEventListener("click", () => {
+    markBackedUp();
+    closeImgModal();
+    showToast("太棒了！以后微信长按识别图片底部二维码即可恢复进度");
   });
 
   document.getElementById("btnTipSave").addEventListener("click", () => {
@@ -1695,7 +2313,7 @@ function initEvents() {
   });
   document.getElementById("btnTipClose").addEventListener("click", () => {
     document.getElementById("backupTipBar").classList.remove("show");
-    try { localStorage.setItem(TIP_DISMISSED_KEY, "1"); } catch (e) {}
+    try { localStorage.setItem(TIP_DISMISSED_AT_KEY, String(Object.keys(state).length)); } catch (e) {}
   });
 
   document.getElementById("btnCopyShareUrl").addEventListener("click", () => {
@@ -1703,6 +2321,38 @@ function initEvents() {
     document.getElementById("shareUrlBox").value = url;
     copyText(url, "已复制进度链接，发给「文件传输助手」即可永久保存");
     markBackedUp();
+  });
+
+  const nativeShareBtn = document.getElementById("btnNativeShare");
+  if (nativeShareBtn) {
+    nativeShareBtn.addEventListener("click", async () => {
+      const url = buildShareUrl();
+      document.getElementById("shareUrlBox").value = url;
+      const marked = Object.keys(state).length;
+      try {
+        await navigator.share({
+          title: "茶稿图鉴打卡进度",
+          text: `我的茶稿图鉴打卡进度（已标 ${marked} 款）`,
+          url
+        });
+        markBackedUp();
+        showToast("进度链接已转发");
+      } catch (e) {
+        if (e && e.name !== "AbortError") {
+          copyText(url, "已复制进度链接，可直接粘贴转发");
+          markBackedUp();
+        }
+      }
+    });
+  }
+
+  document.getElementById("btnToggleSyncQr").addEventListener("click", () => {
+    const wrap = document.getElementById("syncQrWrap");
+    const btn = document.getElementById("btnToggleSyncQr");
+    const willShow = !wrap.classList.contains("show");
+    wrap.classList.toggle("show", willShow);
+    btn.textContent = willShow ? "收起进度二维码" : "显示进度二维码";
+    if (willShow) refreshSyncQrIfVisible();
   });
 
   document.getElementById("btnCopyBlankUrl").addEventListener("click", () => {
@@ -1716,31 +2366,63 @@ function initEvents() {
       showToast("链接或进度码格式不正确");
       return;
     }
+    const prevLocal = loadLocalState();
+    const hadPrev = Object.keys(prevLocal).length > 0;
+    if (hadPrev) saveUndoSnapshot(prevLocal, "导入前的进度");
     state = decoded;
     isViewingShared = false;
     sharedModeKind = "";
+    pendingSharedState = null;
     saveLocalState(state);
     syncUrlHash();
     markBackedUp();
     syncAllCardViews();
     closeSyncModal();
-    showToast("进度导入成功，已保存到本机");
+    showToast(
+      `进度导入成功（已标 ${Object.keys(state).length} 款），已保存到本机`,
+      hadPrev ? { actionLabel: "撤销", onAction: performUndo } : undefined
+    );
   });
 
   document.getElementById("btnAdoptShared").addEventListener("click", () => {
+    if (sharedModeKind === "older_link_kept" && pendingSharedState) {
+      localCountAtLoad = Object.keys(state).length;
+      state = pendingSharedState;
+      pendingSharedState = null;
+      isViewingShared = true;
+      sharedModeKind = "conflict";
+      sharedLinkIsNewer = false;
+      syncAllCardViews();
+      updateBackupIndicators();
+      return;
+    }
+    const prevLocal = loadLocalState();
+    const hadPrev = Object.keys(prevLocal).length > 0;
+    if (hadPrev) saveUndoSnapshot(prevLocal, "覆盖前的进度");
     isViewingShared = false;
     sharedModeKind = "";
+    pendingSharedState = null;
     saveLocalState(state);
     syncUrlHash();
     markBackedUp();
     updateShareBanner();
     updateStats();
-    showToast("已保存到本机，之后点右上角收藏或直接打开都在");
+    showToast(
+      "已保存到本机，之后记得定期复制链接或存打卡图防丢",
+      hadPrev ? { actionLabel: "撤销", onAction: performUndo } : undefined
+    );
   });
 
   document.getElementById("btnExitShared").addEventListener("click", () => {
+    if (sharedModeKind === "older_link_kept") {
+      sharedModeKind = "";
+      pendingSharedState = null;
+      updateShareBanner();
+      return;
+    }
     isViewingShared = false;
     sharedModeKind = "";
+    pendingSharedState = null;
     state = loadLocalState();
     syncUrlHash();
     syncAllCardViews();
@@ -1756,10 +2438,42 @@ function initEvents() {
     }
   });
 
+  window.addEventListener("beforeunload", e => {
+    if (!isViewingShared && Object.keys(state).length >= 3 && hasUnbackedChanges()) {
+      saveLocalState(state, { updatedAt: localUpdatedAt || Date.now() });
+      e.preventDefault();
+      e.returnValue = "";
+    }
+  });
+
+  const flushOnLeave = () => {
+    if (!isViewingShared && Object.keys(state).length > 0) {
+      saveLocalState(state, { updatedAt: localUpdatedAt || Date.now() });
+    }
+  };
+  window.addEventListener("pagehide", flushOnLeave);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushOnLeave();
+  });
+
   document.getElementById("densityBar").addEventListener("click", e => {
     const btn = e.target.closest(".density-btn");
     if (!btn) return;
     applyDensity(btn.dataset.density, true);
+  });
+
+  document.getElementById("modeSwitch").addEventListener("click", e => {
+    const btn = e.target.closest(".mode-btn");
+    if (!btn) return;
+    const nextMode = btn.dataset.mode === "color" ? "color" : "cat";
+    if (nextMode === groupMode) return;
+    groupMode = nextMode;
+    currentCat = "all";
+    document.querySelectorAll("#modeSwitch .mode-btn").forEach(b => b.classList.toggle("active", b === btn));
+    renderCatTabs();
+    renderSections();
+    updateStats();
+    applyFilters();
   });
 
   document.getElementById("catBar").addEventListener("click", e => {
@@ -1797,7 +2511,7 @@ function initEvents() {
   document.getElementById("btnPrint").addEventListener("click", prepareAndPrint);
 
   document.getElementById("btnExportJson").addEventListener("click", () => {
-    const payload = { version: 2, updatedAt: new Date().toISOString(), status: state };
+    const payload = { version: 3, updatedAt: new Date().toISOString(), status: state };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -1819,18 +2533,22 @@ function initEvents() {
         const obj = JSON.parse(String(reader.result));
         const incoming = obj.status || obj;
         if (incoming && typeof incoming === "object") {
-          state = {};
-          for (const [k, v] of Object.entries(incoming)) {
-            if (STATUS_META[v]) state[k] = v;
-          }
+          const prevLocal = loadLocalState();
+          const hadPrev = Object.keys(prevLocal).length > 0;
+          if (hadPrev) saveUndoSnapshot(prevLocal, "导入前的进度");
+          state = sanitizeState(incoming);
           isViewingShared = false;
           sharedModeKind = "";
+          pendingSharedState = null;
           saveLocalState(state);
           syncUrlHash();
           markBackedUp();
           syncAllCardViews();
           closeSyncModal();
-          showToast("JSON 进度导入成功！");
+          showToast(
+            `JSON 进度导入成功（已标 ${Object.keys(state).length} 款）`,
+            hadPrev ? { actionLabel: "撤销", onAction: performUndo } : undefined
+          );
         }
       } catch (err) {
         showToast("文件格式不正确，导入失败");
@@ -1841,22 +2559,28 @@ function initEvents() {
   });
 
   document.getElementById("btnClear").addEventListener("click", () => {
+    if (isViewingShared && sharedModeKind === "conflict") {
+      showToast("当前在预览外部链接，请先点顶部「切回我的清单」后再操作");
+      return;
+    }
     const count = Object.keys(state).length;
     if (count === 0) {
       showToast("当前还没有勾选记录");
       return;
     }
-    if (!confirm(`确定清空当前全部 ${count} 条已勾选状态吗？清空前可先点「保存进度」复制备份链接。`)) return;
-    state = {};
+    if (!confirm(`确定清空当前全部 ${count} 条已勾选状态吗？清空后也可在几秒内点击「撤销」找回。`)) return;
     if (!isViewingShared) {
-      saveLocalState(state);
-      syncUrlHash();
-      updateBackupIndicators();
-    } else {
-      syncUrlHash();
+      saveUndoSnapshot(state, "清空前的进度");
     }
+    state = {};
+    isViewingShared = false;
+    sharedModeKind = "";
+    pendingSharedState = null;
+    saveLocalState(state);
+    syncUrlHash();
+    updateBackupIndicators();
     syncAllCardViews();
-    showToast("已清空所有状态");
+    showToast(`已清空 ${count} 条记录`, { actionLabel: "撤销清空", onAction: performUndo });
   });
 }
 
@@ -1901,14 +2625,31 @@ async function generateChecklistImage(scope) {
   const previewImg = document.getElementById("exportPreviewImg");
 
   const scopeMeta = {
-    food:      { title: "食物系 + 其他", cols: 6, cardW: 176, cardH: 266, gap: 10, pad: 24 },
-    animal:    { title: "小动物",       cols: 8, cardW: 152, cardH: 230, gap: 8,  pad: 20 },
-    bonus:     { title: "福利稿",       cols: 5, cardW: 190, cardH: 286, gap: 12, pad: 24 },
-    unclaimed: { title: "未认领 / 未开售", cols: 6, cardW: 176, cardH: 266, gap: 10, pad: 24 },
-    all:       { title: "全部图鉴",     cols: 8, cardW: 140, cardH: 212, gap: 8,  pad: 20 }
+    food:                  { title: "食物系 + 其他", cols: 6, cardW: 176, cardH: 266, gap: 10, pad: 24 },
+    animal:                { title: "小动物",       cols: 8, cardW: 152, cardH: 230, gap: 8,  pad: 20 },
+    bonus:                 { title: "福利稿",       cols: 5, cardW: 190, cardH: 286, gap: 12, pad: 24 },
+    unclaimed:             { title: "未认领 / 未开售", cols: 6, cardW: 176, cardH: 266, gap: 10, pad: 24 },
+    all:                   { title: "全部图鉴",     cols: 8, cardW: 140, cardH: 212, gap: 8,  pad: 20 },
+    "color:pink_red":      { title: "粉红系",       cols: 6, cardW: 176, cardH: 266, gap: 10, pad: 24 },
+    "color:yellow_orange": { title: "橙黄系",       cols: 6, cardW: 176, cardH: 266, gap: 10, pad: 24 },
+    "color:green":         { title: "绿色系",       cols: 6, cardW: 176, cardH: 266, gap: 10, pad: 24 },
+    "color:blue":          { title: "蓝色系",       cols: 6, cardW: 176, cardH: 266, gap: 10, pad: 24 },
+    "color:purple":        { title: "紫色系",       cols: 4, cardW: 210, cardH: 316, gap: 14, pad: 24 },
+    "color:brown":         { title: "棕咖奶茶系",   cols: 6, cardW: 176, cardH: 266, gap: 10, pad: 24 }
   }[scope] || { title: "食物系 + 其他", cols: 6, cardW: 176, cardH: 266, gap: 10, pad: 24 };
 
-  const list = scope === "all" ? ITEMS : ITEMS.filter(it => it.cat === scope);
+  let list;
+  if (scope === "all") {
+    list = ITEMS;
+  } else if (scope.startsWith("color:")) {
+    const ck = scope.slice(6);
+    const prevMode = groupMode;
+    groupMode = "color";
+    list = getSectionItems(ck);
+    groupMode = prevMode;
+  } else {
+    list = ITEMS.filter(it => it.cat === scope);
+  }
   if (!list.length) {
     statusEl.textContent = "该分类暂无稿图";
     return;
@@ -1933,12 +2674,13 @@ async function generateChecklistImage(scope) {
     }
   }
   await Promise.all(Array.from({ length: Math.min(concurrency, list.length) }, worker));
-  statusEl.textContent = "正在合成高清总览图…";
+  statusEl.textContent = "正在合成高清总览图与恢复二维码…";
 
   const { cols, cardW, cardH, gap, pad } = scopeMeta;
   const rows = Math.ceil(list.length / cols);
   const headerH = 84;
-  const footerH = 34;
+  const hasQR = Boolean(window.ChagaoQR);
+  const footerH = hasQR ? 216 : 42;
   const W = pad * 2 + cols * cardW + (cols - 1) * gap;
   const H = headerH + rows * cardH + (rows - 1) * gap + footerH;
 
@@ -2051,20 +2793,85 @@ async function generateChecklistImage(scope) {
     ctx.restore();
   }
 
-  ctx.fillStyle = "#9A8F84";
-  ctx.font = '12px -apple-system, "PingFang SC", sans-serif';
-  ctx.textAlign = "right";
-  ctx.textBaseline = "middle";
-  ctx.fillText("chacha-gallery.github.io", W - pad, H - footerH / 2);
+  // Footer with embedded scannable progress recovery QR code
+  const footerTop = H - footerH;
+  let qrEmbedded = false;
+  if (hasQR) {
+    try {
+      const qrUrl = buildShareUrl();
+      const qrObj = window.ChagaoQR.encode(qrUrl);
+      const cardY = footerTop + 14;
+      const cardHFooter = footerH - 28;
+      drawRoundedRect(ctx, pad, cardY, W - pad * 2, cardHFooter, 12);
+      ctx.fillStyle = "#F3ECE3";
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = "#DFD4C6";
+      ctx.stroke();
+
+      const qrBox = cardHFooter - 16; // ~172px, fits V8 (49+8)*3 = 171px crisply
+      const qrX = W - pad - qrBox - 12;
+      const qrY = cardY + 8;
+      drawRoundedRect(ctx, qrX - 4, qrY - 4, qrBox + 8, qrBox + 8, 8);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill();
+      window.ChagaoQR.drawToCanvas(ctx, qrObj, qrX, qrY, qrBox, { quiet: 4, dark: "#1F1B18", light: "#FFFFFF" });
+      qrEmbedded = true;
+
+      const totalMarkedAll = Object.keys(state).length;
+      const d = new Date();
+      const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const textX = pad + 22;
+      const maxTextW = qrX - textX - 24;
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#244F43";
+      ctx.font = 'bold 20px "Songti SC", "PingFang SC", "Microsoft YaHei", serif';
+      ctx.fillText(
+        fitTextEllipsis(ctx, totalMarkedAll > 0 ? "防丢恢复二维码 · 微信长按识别继续编辑" : "在线打卡表 · 微信长按扫码打开", maxTextW),
+        textX, cardY + 46
+      );
+
+      ctx.fillStyle = "#5D4F42";
+      ctx.font = '15px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillText(
+        fitTextEllipsis(
+          ctx,
+          totalMarkedAll > 0
+            ? `已将全表 ${totalMarkedAll} 款打卡进度编入右侧二维码，清缓存或换手机后扫此图即可原样还原`
+            : "扫描右侧二维码即可打开茶稿图鉴在线打卡表，随时勾选统计收藏进度",
+          maxTextW
+        ),
+        textX, cardY + 86
+      );
+
+      ctx.fillStyle = "#8C8279";
+      ctx.font = '13px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillText(
+        fitTextEllipsis(ctx, `chacha-gallery.github.io  ·  生成于 ${dateStr}`, maxTextW),
+        textX, cardY + 128
+      );
+    } catch (e) {}
+  }
+
+  if (!qrEmbedded) {
+    ctx.fillStyle = "#9A8F84";
+    ctx.font = '12px -apple-system, "PingFang SC", sans-serif';
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText("chacha-gallery.github.io", W - pad, H - footerH / 2);
+  }
 
   try {
-    lastExportDataUrl = canvas.toDataURL("image/jpeg", 0.9);
+    lastExportDataUrl = canvas.toDataURL("image/jpeg", 0.92);
     lastExportFilename = `茶稿打卡图_${scopeMeta.title.replace(/[ /+]+/g, "")}.jpg`;
     previewImg.src = lastExportDataUrl;
     wrapEl.classList.add("show");
     dlRow.style.display = "flex";
-    statusEl.textContent = `已生成「${scopeMeta.title}」（${W}×${H}px），手机长按图片即可存相册！`;
-    markBackedUp();
+    statusEl.textContent = qrEmbedded
+      ? `已生成「${scopeMeta.title}」（${W}×${H}px，底部含恢复二维码），长按存相册后随时扫码就能恢复进度！`
+      : `已生成「${scopeMeta.title}」（${W}×${H}px），手机长按图片即可存相册！`;
   } catch (err) {
     statusEl.textContent = "图片生成失败，请刷新重试或改用单分类生成。";
   }
@@ -2085,12 +2892,15 @@ function applyDensity(mode, save) {
 let savedDensity = "compact";
 try { savedDensity = localStorage.getItem(DENSITY_KEY) || "compact"; } catch (e) {}
 applyDensity(savedDensity, false);
+detectEphemeralBrowser();
 loadInitialState();
+renderCatTabs();
 renderSections();
 initEvents();
 updateStats();
 applyFilters();
 updateBackupIndicators();
+tryRestoreFromIndexedDB();
 </script>
 </body>
 </html>

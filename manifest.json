@@ -1,0 +1,18 @@
+{
+  "name": "茶稿图鉴统计表",
+  "short_name": "茶稿图鉴",
+  "description": "茶稿图鉴在线打卡统计表，支持已拥有、购买中、待购买标注与进度防丢备份。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FAF7F2",
+  "theme_color": "#244F43",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
