@@ -754,44 +754,6 @@
     flex-shrink: 0;
   }
 
-  /* Floating scroll-spy current-category indicator pill */
-  .scroll-cat-pill {
-    position: fixed;
-    left: 50%;
-    top: 120px;
-    transform: translateX(-50%) translateY(-8px);
-    z-index: 95;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 5px 14px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    background: var(--pill-accent, #3D352E);
-    color: #FFFFFF;
-    font-family: "Songti SC", "STSong", "PingFang SC", "Microsoft YaHei", serif;
-    font-size: 13.5px;
-    font-weight: 700;
-    letter-spacing: 0.6px;
-    box-shadow: 0 6px 18px rgba(34, 28, 22, 0.22);
-    cursor: pointer;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.18s ease, transform 0.18s ease, background-color 0.2s ease;
-    white-space: nowrap;
-  }
-  .scroll-cat-pill.show {
-    opacity: 0.96;
-    transform: translateX(-50%) translateY(0);
-    pointer-events: auto;
-  }
-  .scroll-cat-pill .pill-sub {
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
-    font-size: 11px;
-    font-weight: 500;
-    opacity: 0.88;
-  }
-
   /* Default (compact / 中): crisp Retina scale & many cards at once */
   .grid {
     display: grid;
@@ -862,7 +824,6 @@
     .section-hdr .sec-title { font-size: 18px; letter-spacing: 1px; }
     .section-hdr .sec-badge { font-size: 11.5px; padding: 2px 9px; }
     .section-hdr .sec-step { font-size: 11px; }
-    .scroll-cat-pill { font-size: 12.5px; padding: 4.5px 12px; }
     .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
     body[data-density="tiny"] .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
     body[data-density="comfort"] .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -1265,7 +1226,7 @@
     @page { size: A4 portrait; margin: 7mm 9mm; }
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     body { background: #FFFFFF !important; }
-    .topbar, .env-banner, .share-banner, .backup-tip-bar, .scroll-cat-pill, .modal-backdrop, .toast, .empty { display: none !important; }
+    .topbar, .env-banner, .share-banner, .backup-tip-bar, .modal-backdrop, .toast, .empty { display: none !important; }
     .container { max-width: none !important; padding: 0 !important; margin: 0 !important; }
     .section-block { margin: 0 !important; padding: 0 !important; border: none !important; break-before: page; page-break-before: always; }
     .section-block:first-of-type { break-before: auto; page-break-before: auto; }
@@ -1517,8 +1478,6 @@
     <button type="button" class="backup-tip-close" id="btnTipClose" aria-label="关闭提示">×</button>
   </div>
 </div>
-
-<button type="button" class="scroll-cat-pill" id="scrollCatPill" title="点击回到该分类顶部"><span id="scrollCatTitle"></span><span class="pill-sub" id="scrollCatSub"></span></button>
 
 <div class="toast" id="toast"><span id="toastText"></span><button type="button" class="toast-action" id="toastAction" style="display:none;"></button></div>
 
@@ -2888,7 +2847,6 @@ function applyFilters() {
 }
 
 let scrollSpyRaf = 0;
-let activeScrollSecKey = "";
 function scheduleScrollSpy() {
   if (scrollSpyRaf) return;
   scrollSpyRaf = requestAnimationFrame(() => {
@@ -2898,29 +2856,23 @@ function scheduleScrollSpy() {
 }
 
 function updateScrollSpy() {
-  const pill = document.getElementById("scrollCatPill");
   const topbar = document.querySelector(".topbar");
-  if (!pill || !topbar) return;
+  if (!topbar) return;
   const topbarBottom = topbar.getBoundingClientRect().bottom;
-  pill.style.top = Math.round(topbarBottom + 7) + "px";
 
   if (currentCat !== "all") {
-    pill.classList.remove("show");
-    activeScrollSecKey = "";
     document.querySelectorAll(".cat-tab.in-view").forEach(el => el.classList.remove("in-view"));
     return;
   }
 
   const secs = getActiveSections();
   let curSec = null;
-  let curBlock = null;
   for (const sec of secs) {
     const block = sectionEls.get(sec.key);
     if (!block || block.style.display === "none") continue;
     const rect = block.getBoundingClientRect();
     if (rect.top <= topbarBottom + 28) {
       curSec = sec;
-      curBlock = block;
     }
   }
 
@@ -2929,27 +2881,6 @@ function updateScrollSpy() {
     el.classList.toggle("in-view", isHit);
     if (isHit && curSec.accent) el.style.setProperty("--tab-accent", curSec.accent);
   });
-
-  if (!curSec || !curBlock) {
-    pill.classList.remove("show");
-    activeScrollSecKey = "";
-    return;
-  }
-
-  const hdr = curBlock.querySelector(".section-hdr");
-  const hdrRect = hdr ? hdr.getBoundingClientRect() : null;
-  const hdrPassed = hdrRect && hdrRect.bottom < topbarBottom + 4;
-  if (hdrPassed) {
-    activeScrollSecKey = curSec.key;
-    pill.style.setProperty("--pill-accent", curSec.accent || "#3D352E");
-    document.getElementById("scrollCatTitle").textContent = "当前：" + curSec.title;
-    const badge = document.getElementById("sec-badge-" + curSec.key);
-    document.getElementById("scrollCatSub").textContent = badge ? badge.textContent : "";
-    pill.classList.add("show");
-  } else {
-    pill.classList.remove("show");
-    activeScrollSecKey = "";
-  }
 }
 
 function openModal(id) {
@@ -3367,15 +3298,6 @@ function initEvents() {
 
   window.addEventListener("scroll", scheduleScrollSpy, { passive: true });
   window.addEventListener("resize", scheduleScrollSpy, { passive: true });
-  document.getElementById("scrollCatPill").addEventListener("click", () => {
-    if (!activeScrollSecKey) return;
-    const block = sectionEls.get(activeScrollSecKey);
-    const topbar = document.querySelector(".topbar");
-    if (!block) return;
-    const offset = topbar ? topbar.getBoundingClientRect().height + 10 : 100;
-    const y = window.scrollY + block.getBoundingClientRect().top - offset;
-    window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
-  });
 
   document.getElementById("densityBar").addEventListener("click", e => {
     const btn = e.target.closest(".density-btn");
