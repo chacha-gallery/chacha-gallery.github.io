@@ -133,8 +133,113 @@
     border-color: var(--owned-accent);
     color: #FFFFFF;
     font-weight: 500;
+    position: relative;
   }
   .btn-primary:hover { background: #1C3E34; border-color: #1C3E34; }
+
+  .unsaved-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #F4B942;
+    box-shadow: 0 0 0 2px rgba(244, 185, 66, 0.35);
+    display: none;
+    flex-shrink: 0;
+  }
+  .btn-primary.has-unsaved .unsaved-dot { display: inline-block; }
+
+  /* Gentle bottom backup reminder bar */
+  .backup-tip-bar {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    z-index: 900;
+    max-width: 680px;
+    margin: 0 auto;
+    background: rgba(42, 36, 31, 0.95);
+    color: #FAF7F2;
+    border-radius: 12px;
+    padding: 10px 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .backup-tip-bar.show { display: flex; }
+  .backup-tip-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .backup-tip-btn {
+    border: none;
+    background: #3F8B74;
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .backup-tip-close {
+    border: none;
+    background: rgba(255,255,255,0.14);
+    color: #EAE2D9;
+    font-size: 14px;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .sync-callout {
+    background: #EBF5F0;
+    border: 1px solid #B6D4C6;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 14px;
+    color: #1F473C;
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+  .sync-callout strong { color: #16372E; }
+
+  .img-export-scopes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .img-export-status {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 6px 0 8px;
+    min-height: 18px;
+  }
+  .img-preview-wrap {
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    background: #FAF7F2;
+    max-height: 52vh;
+    overflow: auto;
+    text-align: center;
+    padding: 6px;
+    display: none;
+  }
+  .img-preview-wrap.show { display: block; }
+  .img-preview-wrap img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+    border-radius: 4px;
+  }
 
   .btn-danger { color: #A64444; }
   .btn-danger:hover { background: #FDF0F0; border-color: #E3BABA; }
@@ -830,7 +935,7 @@
     @page { size: A4 portrait; margin: 7mm 9mm; }
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     body { background: #FFFFFF !important; }
-    .topbar, .share-banner, .modal-backdrop, .toast, .empty { display: none !important; }
+    .topbar, .share-banner, .backup-tip-bar, .modal-backdrop, .toast, .empty { display: none !important; }
     .container { max-width: none !important; padding: 0 !important; margin: 0 !important; }
     .section-block { margin-bottom: 0 !important; break-before: page; page-break-before: always; }
     .section-block:first-of-type { break-before: auto; page-break-before: auto; }
@@ -869,7 +974,8 @@
           <button type="button" class="density-btn active" data-density="compact" title="默认适中多图，清晰不糊">中图</button>
           <button type="button" class="density-btn" data-density="comfort" title="较大卡片，按钮更宽松">大图</button>
         </div>
-        <button class="btn btn-primary" id="btnShare" title="复制进度链接发给好友或迁移到其他浏览器">分享 / 备份</button>
+        <button class="btn btn-primary" id="btnShare" title="保存进度链接发给自己，防止清缓存或换手机丢失"><span class="unsaved-dot" aria-hidden="true"></span>保存进度</button>
+        <button class="btn" id="btnExportImg" title="生成带大遮盖的打卡总览图，长按存相册或晒图">存打卡图</button>
         <button class="btn" id="btnPrint" title="导出带大状态遮盖的 A4 PDF">导出 PDF</button>
         <button class="btn btn-danger" id="btnClear" title="清空当前所有已勾选状态">清空</button>
       </div>
@@ -944,26 +1050,33 @@
 <div class="modal-backdrop" id="syncModal">
   <div class="modal-card">
     <div class="modal-hdr">
-      <div class="modal-title">分享与备份进度</div>
+      <div class="modal-title">保存与分享进度</div>
       <button class="modal-close" id="syncClose" aria-label="关闭">×</button>
     </div>
     <div class="sync-body">
+      <div class="sync-callout">
+        <strong>防丢小技巧：</strong>每次勾选都会<strong>自动实时同步到当前网址</strong>！<br>
+        ① 最省事：在微信里直接点右上角 <strong>「... → 收藏」</strong>，以后从收藏打开永远是你的最新进度；<br>
+        ② 最稳妥：点下方按钮复制专属链接发给 <strong>「文件传输助手」</strong>，清缓存/换手机都不丢。
+      </div>
+
       <div class="sync-section">
-        <h3>1. 复制「我的进度链接」</h3>
-        <p class="sync-desc">发给好友可直接查看你的打卡结果（不会覆盖对方记录）；发给自己或在 Safari 打开即可跨浏览器同步进度，防止微信清缓存丢失。</p>
+        <h3>1. 复制「我的专属进度链接」</h3>
+        <p class="sync-desc">进度直接编在网址里，不依赖服务器、永不过期；发给好友可让对方预览你的打卡图（不会覆盖对方记录）。</p>
         <textarea class="sync-textarea" id="shareUrlBox" readonly></textarea>
         <div class="sync-row">
-          <button class="btn btn-primary" id="btnCopyShareUrl">一键复制进度链接</button>
-          <button class="btn" id="btnCopyBlankUrl">复制空白打卡页链接</button>
+          <button class="btn btn-primary" id="btnCopyShareUrl">一键复制我的进度链接</button>
+          <button class="btn" id="btnCopyBlankUrl">复制空白表给好友</button>
+          <button class="btn" id="btnJumpExportImg">生成打卡图存相册</button>
         </div>
       </div>
 
       <div class="sync-section">
         <h3>2. 粘贴进度链接 / 口令恢复</h3>
-        <p class="sync-desc">把之前保存的进度链接或 <code>v1:...</code> 进度码粘贴到下方即可恢复：</p>
+        <p class="sync-desc">把之前存好的进度链接或 <code>v1:...</code> 进度码粘贴到下方，点击即可还原：</p>
         <textarea class="sync-textarea" id="importCodeBox" placeholder="在此粘贴进度链接或 v1:... 口令"></textarea>
         <div class="sync-row">
-          <button class="btn btn-primary" id="btnApplyCode">导入此进度</button>
+          <button class="btn btn-primary" id="btnApplyCode">导入并恢复进度</button>
         </div>
       </div>
 
@@ -976,6 +1089,42 @@
         </div>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- Export Image Modal -->
+<div class="modal-backdrop" id="imgModal">
+  <div class="modal-card" style="max-width:520px;">
+    <div class="modal-hdr">
+      <div class="modal-title">生成打卡总览图（存相册 / 晒进度）</div>
+      <button class="modal-close" id="imgClose" aria-label="关闭">×</button>
+    </div>
+    <div class="sync-body">
+      <p class="sync-desc" style="margin-bottom:8px;">选择要生成的范围，生成后<strong>手机长按图片即可保存到相册</strong>或直接发给好友：</p>
+      <div class="img-export-scopes" id="imgScopeBar">
+        <button type="button" class="btn btn-primary" data-scope="food">食物系 + 其他 (78款)</button>
+        <button type="button" class="btn" data-scope="animal">小动物 (188款)</button>
+        <button type="button" class="btn" data-scope="unclaimed">未认领 / 未售卖 (21款)</button>
+        <button type="button" class="btn" data-scope="all">全部 287 款总图</button>
+      </div>
+      <div class="img-export-status" id="imgExportStatus">点击上方按钮开始生成高清打卡图</div>
+      <div class="img-preview-wrap" id="imgPreviewWrap">
+        <img id="exportPreviewImg" src="" alt="茶稿打卡总览图">
+      </div>
+      <div class="sync-row" id="imgDownloadRow" style="display:none;">
+        <button class="btn btn-primary" id="btnDownloadCanvasImg">下载图片文件（电脑端）</button>
+        <span style="font-size:11.5px;color:var(--muted);align-self:center;">手机端直接长按上方图片保存</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Gentle one-time backup reminder bar -->
+<div class="backup-tip-bar" id="backupTipBar">
+  <span>已暂存本机 · 防清缓存丢失，建议点微信右上角「收藏」或保存进度链接发给自己</span>
+  <div class="backup-tip-actions">
+    <button type="button" class="backup-tip-btn" id="btnTipSave">去保存</button>
+    <button type="button" class="backup-tip-close" id="btnTipClose" aria-label="关闭提示">×</button>
   </div>
 </div>
 
@@ -992,11 +1141,14 @@ const SECTIONS = [
 ];
 
 const STORAGE_KEY = "chagao_checklist_status_v2";
+const OWN_CODE_KEY = "chagao_checklist_own_code_v1";
+const LAST_BACKUP_CODE_KEY = "chagao_checklist_last_backup_v1";
+const TIP_DISMISSED_KEY = "chagao_checklist_tip_dismissed_v1";
 const STATUS_META = {
-  owned:      { label: "已拥有", check: true },
-  buying:     { label: "购买中", check: true },
-  unreleased: { label: "未开售", check: false },
-  unclaimed:  { label: "未认领", check: false }
+  owned:      { label: "已拥有", check: true,  overlay: "rgba(36, 79, 67, 0.86)" },
+  buying:     { label: "购买中", check: true,  overlay: "rgba(38, 88, 118, 0.86)" },
+  unreleased: { label: "未开售", check: false, overlay: "rgba(126, 120, 112, 0.86)" },
+  unclaimed:  { label: "未认领", check: false, overlay: "rgba(132, 124, 140, 0.86)" }
 };
 const STATUS_KEYS = ["owned", "buying", "unreleased", "unclaimed"];
 const STATUS_TO_CODE = { "": 0, owned: 1, buying: 2, unreleased: 3, unclaimed: 4 };
@@ -1007,10 +1159,14 @@ const TINY_CHECK_SVG = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColo
 
 let state = {};
 let isViewingShared = false;
+let sharedModeKind = ""; // "conflict" | "empty_local" | ""
+let localCountAtLoad = 0;
 let currentCat = "all";
 let currentFilter = "all";
 let currentQuery = "";
 let activeModalId = null;
+let lastExportDataUrl = "";
+let lastExportFilename = "茶稿打卡总览图.jpg";
 const cardEls = new Map();
 const sectionEls = new Map();
 
@@ -1033,7 +1189,49 @@ function loadLocalState() {
 function saveLocalState(obj) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+    localStorage.setItem(OWN_CODE_KEY, encodeStateCode(obj));
   } catch (e) {}
+}
+
+function syncUrlHash() {
+  if (window.location.protocol === "file:") return;
+  const count = Object.keys(state).length;
+  const target = count > 0
+    ? getBasePageUrl() + window.location.search + "#s=" + encodeStateCode(state)
+    : getBasePageUrl() + window.location.search;
+  try {
+    history.replaceState(null, "", target);
+  } catch (e) {}
+}
+
+function markBackedUp() {
+  try {
+    localStorage.setItem(LAST_BACKUP_CODE_KEY, encodeStateCode(state));
+    localStorage.setItem(TIP_DISMISSED_KEY, "1");
+  } catch (e) {}
+  updateBackupIndicators();
+  document.getElementById("backupTipBar").classList.remove("show");
+}
+
+function updateBackupIndicators() {
+  const btn = document.getElementById("btnShare");
+  if (!btn) return;
+  const count = Object.keys(state).length;
+  if (count === 0 || isViewingShared) {
+    btn.classList.remove("has-unsaved");
+    return;
+  }
+  let lastBacked = "";
+  try { lastBacked = localStorage.getItem(LAST_BACKUP_CODE_KEY) || ""; } catch (e) {}
+  const cur = encodeStateCode(state);
+  const unsaved = cur !== lastBacked;
+  btn.classList.toggle("has-unsaved", unsaved);
+
+  let dismissed = false;
+  try { dismissed = localStorage.getItem(TIP_DISMISSED_KEY) === "1"; } catch (e) {}
+  if (unsaved && !dismissed && count >= 3) {
+    document.getElementById("backupTipBar").classList.add("show");
+  }
 }
 
 function encodeStateCode(stObj) {
@@ -1101,18 +1299,38 @@ function buildShareUrl() {
 }
 
 function loadInitialState() {
+  const localState = loadLocalState();
+  const localCount = Object.keys(localState).length;
+  const localCode = encodeStateCode(localState);
+  localCountAtLoad = localCount;
+
   const hash = window.location.hash || "";
   if (hash.includes("s=v1:")) {
     const shared = decodeStateCode(hash);
     if (shared !== null) {
-      state = shared;
-      isViewingShared = true;
-      updateShareBanner();
-      return;
+      const sharedCount = Object.keys(shared).length;
+      const sharedCode = encodeStateCode(shared);
+      if (sharedCode === localCode) {
+        state = localState;
+        isViewingShared = false;
+        sharedModeKind = "";
+        syncUrlHash();
+        updateShareBanner();
+        return;
+      }
+      if (sharedCount > 0) {
+        state = shared;
+        isViewingShared = true;
+        sharedModeKind = localCount > 0 ? "conflict" : "empty_local";
+        updateShareBanner();
+        return;
+      }
     }
   }
-  state = loadLocalState();
+  state = localState;
   isViewingShared = false;
+  sharedModeKind = "";
+  syncUrlHash();
   updateShareBanner();
 }
 
@@ -1129,8 +1347,19 @@ function updateShareBanner() {
     if (st === "owned") owned++;
     if (st === "buying") buying++;
   }
-  document.getElementById("shareBannerText").textContent =
-    `正在预览分享的打卡进度（已标记 ${totalMarked} 款：已拥有 ${owned}、购买中 ${buying}），不会覆盖你自己的记录`;
+  const adoptBtn = document.getElementById("btnAdoptShared");
+  const exitBtn = document.getElementById("btnExitShared");
+  if (sharedModeKind === "empty_local") {
+    document.getElementById("shareBannerText").textContent =
+      `已从链接加载进度（已标 ${totalMarked} 款：已拥有 ${owned}、购买中 ${buying}）。如这是你自己的记录请保存到本机；如是好友分享的请新建空白表`;
+    adoptBtn.textContent = "这是我的，保存到本机";
+    exitBtn.textContent = "这是好友的，新建空白表";
+  } else {
+    document.getElementById("shareBannerText").textContent =
+      `正在预览链接中的进度（已标 ${totalMarked} 款：已拥有 ${owned}、购买中 ${buying}），你本机原有的 ${localCountAtLoad} 款记录未被覆盖`;
+    adoptBtn.textContent = "用此链接覆盖我的进度";
+    exitBtn.textContent = `切回我的清单（${localCountAtLoad}款）`;
+  }
   banner.classList.add("show");
 }
 
@@ -1266,7 +1495,10 @@ function setStatus(id, st) {
 
   if (!isViewingShared) {
     saveLocalState(state);
+    syncUrlHash();
+    updateBackupIndicators();
   } else {
+    syncUrlHash();
     updateShareBanner();
   }
 
@@ -1457,10 +1689,44 @@ function initEvents() {
     if (e.target.id === "syncModal") closeSyncModal();
   });
 
+  document.getElementById("btnExportImg").addEventListener("click", openImgModal);
+  document.getElementById("btnJumpExportImg").addEventListener("click", () => {
+    closeSyncModal();
+    openImgModal();
+  });
+  document.getElementById("imgClose").addEventListener("click", closeImgModal);
+  document.getElementById("imgModal").addEventListener("click", e => {
+    if (e.target.id === "imgModal") closeImgModal();
+  });
+  document.getElementById("imgScopeBar").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-scope]");
+    if (!btn) return;
+    document.querySelectorAll("#imgScopeBar button").forEach(b => b.classList.toggle("btn-primary", b === btn));
+    generateChecklistImage(btn.dataset.scope);
+  });
+  document.getElementById("btnDownloadCanvasImg").addEventListener("click", () => {
+    if (!lastExportDataUrl) return;
+    const a = document.createElement("a");
+    a.href = lastExportDataUrl;
+    a.download = lastExportFilename;
+    a.click();
+    showToast("已开始下载打卡图片");
+  });
+
+  document.getElementById("btnTipSave").addEventListener("click", () => {
+    document.getElementById("backupTipBar").classList.remove("show");
+    openSyncModal();
+  });
+  document.getElementById("btnTipClose").addEventListener("click", () => {
+    document.getElementById("backupTipBar").classList.remove("show");
+    try { localStorage.setItem(TIP_DISMISSED_KEY, "1"); } catch (e) {}
+  });
+
   document.getElementById("btnCopyShareUrl").addEventListener("click", () => {
     const url = buildShareUrl();
     document.getElementById("shareUrlBox").value = url;
-    copyText(url, "已复制带进度的分享链接");
+    copyText(url, "已复制进度链接，发给「文件传输助手」即可永久保存");
+    markBackedUp();
   });
 
   document.getElementById("btnCopyBlankUrl").addEventListener("click", () => {
@@ -1476,8 +1742,10 @@ function initEvents() {
     }
     state = decoded;
     isViewingShared = false;
-    clearHashFromUrl();
+    sharedModeKind = "";
     saveLocalState(state);
+    syncUrlHash();
+    markBackedUp();
     syncAllCardViews();
     closeSyncModal();
     showToast("进度导入成功，已保存到本机");
@@ -1485,25 +1753,30 @@ function initEvents() {
 
   document.getElementById("btnAdoptShared").addEventListener("click", () => {
     isViewingShared = false;
+    sharedModeKind = "";
     saveLocalState(state);
-    clearHashFromUrl();
+    syncUrlHash();
+    markBackedUp();
     updateShareBanner();
     updateStats();
-    showToast("已保存为你的本地进度");
+    showToast("已保存到本机，之后点右上角收藏或直接打开都在");
   });
 
   document.getElementById("btnExitShared").addEventListener("click", () => {
     isViewingShared = false;
-    clearHashFromUrl();
+    sharedModeKind = "";
     state = loadLocalState();
+    syncUrlHash();
     syncAllCardViews();
-    showToast("已切回你自己的清单");
+    updateBackupIndicators();
+    showToast(Object.keys(state).length > 0 ? "已切回你的本机清单" : "已新建空白清单，可以开始打卡了");
   });
 
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") {
       if (activeModalId) closeModal();
       closeSyncModal();
+      closeImgModal();
     }
   });
 
@@ -1555,6 +1828,7 @@ function initEvents() {
     a.download = "茶稿打卡进度备份.json";
     a.click();
     URL.revokeObjectURL(a.href);
+    markBackedUp();
     showToast("已导出 JSON 备份文件");
   });
 
@@ -1574,8 +1848,10 @@ function initEvents() {
             if (STATUS_META[v]) state[k] = v;
           }
           isViewingShared = false;
-          clearHashFromUrl();
+          sharedModeKind = "";
           saveLocalState(state);
+          syncUrlHash();
+          markBackedUp();
           syncAllCardViews();
           closeSyncModal();
           showToast("JSON 进度导入成功！");
@@ -1594,12 +1870,228 @@ function initEvents() {
       showToast("当前还没有勾选记录");
       return;
     }
-    if (!confirm(`确定清空当前全部 ${count} 条已勾选状态吗？清空前可先点「分享 / 备份」保存进度链接。`)) return;
+    if (!confirm(`确定清空当前全部 ${count} 条已勾选状态吗？清空前可先点「保存进度」复制备份链接。`)) return;
     state = {};
-    if (!isViewingShared) saveLocalState(state);
+    if (!isViewingShared) {
+      saveLocalState(state);
+      syncUrlHash();
+      updateBackupIndicators();
+    } else {
+      syncUrlHash();
+    }
     syncAllCardViews();
     showToast("已清空所有状态");
   });
+}
+
+function openImgModal() {
+  document.getElementById("imgModal").classList.add("open");
+}
+
+function closeImgModal() {
+  document.getElementById("imgModal").classList.remove("open");
+}
+
+function loadImgForCanvas(src) {
+  return new Promise(resolve => {
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = () => resolve(null);
+    im.src = src;
+  });
+}
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function fitTextEllipsis(ctx, text, maxW) {
+  if (ctx.measureText(text).width <= maxW) return text;
+  let s = text;
+  while (s.length > 1 && ctx.measureText(s + "…").width > maxW) s = s.slice(0, -1);
+  return s + "…";
+}
+
+async function generateChecklistImage(scope) {
+  const statusEl = document.getElementById("imgExportStatus");
+  const wrapEl = document.getElementById("imgPreviewWrap");
+  const dlRow = document.getElementById("imgDownloadRow");
+  const previewImg = document.getElementById("exportPreviewImg");
+
+  const scopeMeta = {
+    food:      { title: "食物系 + 其他", cols: 6, cardW: 176, cardH: 266, gap: 10, pad: 24 },
+    animal:    { title: "小动物",       cols: 8, cardW: 148, cardH: 224, gap: 8,  pad: 20 },
+    unclaimed: { title: "未认领 / 未售卖", cols: 5, cardW: 190, cardH: 286, gap: 12, pad: 24 },
+    all:       { title: "全部图鉴",     cols: 8, cardW: 140, cardH: 212, gap: 8,  pad: 20 }
+  }[scope] || { title: "食物系 + 其他", cols: 6, cardW: 176, cardH: 266, gap: 10, pad: 24 };
+
+  const list = scope === "all" ? ITEMS : ITEMS.filter(it => it.cat === scope);
+  if (!list.length) {
+    statusEl.textContent = "该分类暂无稿图";
+    return;
+  }
+
+  statusEl.textContent = `正在加载图片（0 / ${list.length}）…`;
+  wrapEl.classList.remove("show");
+  dlRow.style.display = "none";
+
+  const loaded = new Array(list.length);
+  let doneCnt = 0;
+  const concurrency = 12;
+  let cursor = 0;
+  async function worker() {
+    while (cursor < list.length) {
+      const idx = cursor++;
+      loaded[idx] = await loadImgForCanvas(list[idx].img);
+      doneCnt++;
+      if (doneCnt % 8 === 0 || doneCnt === list.length) {
+        statusEl.textContent = `正在加载图片（${doneCnt} / ${list.length}）…`;
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, list.length) }, worker));
+  statusEl.textContent = "正在合成高清总览图…";
+
+  const { cols, cardW, cardH, gap, pad } = scopeMeta;
+  const rows = Math.ceil(list.length / cols);
+  const headerH = 84;
+  const footerH = 34;
+  const W = pad * 2 + cols * cardW + (cols - 1) * gap;
+  const H = headerH + rows * cardH + (rows - 1) * gap + footerH;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "#FAF7F2";
+  ctx.fillRect(0, 0, W, H);
+
+  let owned = 0, buying = 0, unreleased = 0, unclaimed = 0;
+  for (const it of list) {
+    const st = state[it.id];
+    if (st === "owned") owned++;
+    else if (st === "buying") buying++;
+    else if (st === "unreleased") unreleased++;
+    else if (st === "unclaimed") unclaimed++;
+  }
+  const unmarked = list.length - owned - buying - unreleased - unclaimed;
+
+  ctx.fillStyle = "#2F2924";
+  ctx.font = 'bold 26px "Songti SC", "PingFang SC", "Microsoft YaHei", serif';
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.fillText(`茶稿图鉴打卡表 · ${scopeMeta.title}`, pad, 32);
+
+  ctx.fillStyle = "#6F6459";
+  ctx.font = '14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.fillText(
+    `共 ${list.length} 款  |  已拥有 ${owned}  ·  购买中 ${buying}  ·  未开售 ${unreleased}  ·  未认领 ${unclaimed}  ·  未标记 ${unmarked}`,
+    pad, 62
+  );
+
+  const hdrH = Math.round(cardH * 0.125);
+  const imgPad = 5;
+
+  for (let i = 0; i < list.length; i++) {
+    const it = list[i];
+    const r = Math.floor(i / cols);
+    const c = i % cols;
+    const x = pad + c * (cardW + gap);
+    const y = headerH + r * (cardH + gap);
+
+    drawRoundedRect(ctx, x, y, cardW, cardH, 7);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "#DDD4CA";
+    ctx.stroke();
+
+    ctx.save();
+    drawRoundedRect(ctx, x, y, cardW, cardH, 7);
+    ctx.clip();
+
+    ctx.fillStyle = "#F7F2EC";
+    ctx.fillRect(x, y, cardW, hdrH);
+    ctx.fillStyle = "#E8DFD6";
+    ctx.fillRect(x, y + hdrH - 1, cardW, 1);
+
+    const numFont = cardW >= 165 ? 11 : 10;
+    ctx.font = `600 ${numFont}px -apple-system, "PingFang SC", sans-serif`;
+    const numText = String(it.num);
+    const numW = Math.max(20, ctx.measureText(numText).width + 8);
+    drawRoundedRect(ctx, x + 4, y + 4, numW, hdrH - 8, 4);
+    ctx.fillStyle = "#EAE1D6";
+    ctx.fill();
+    ctx.fillStyle = "#5D4F42";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(numText, x + 4 + numW / 2, y + hdrH / 2 + 0.5);
+
+    ctx.fillStyle = "#2F2924";
+    ctx.font = `${cardW >= 165 ? 11.5 : 10.5}px "Songti SC", "PingFang SC", sans-serif`;
+    ctx.textAlign = "left";
+    const titleX = x + 8 + numW;
+    const titleMaxW = cardW - numW - 12;
+    ctx.fillText(fitTextEllipsis(ctx, it.title, titleMaxW), titleX, y + hdrH / 2 + 0.5);
+
+    const im = loaded[i];
+    const artX = x + imgPad;
+    const artY = y + hdrH + imgPad;
+    const artW = cardW - imgPad * 2;
+    const artH = cardH - hdrH - imgPad * 2;
+    if (im && im.naturalWidth > 0) {
+      const scale = Math.min(artW / im.naturalWidth, artH / im.naturalHeight);
+      const dw = im.naturalWidth * scale;
+      const dh = im.naturalHeight * scale;
+      ctx.drawImage(im, artX + (artW - dw) / 2, artY + (artH - dh) / 2, dw, dh);
+    }
+
+    const st = state[it.id];
+    if (st && STATUS_META[st]) {
+      const meta = STATUS_META[st];
+      const ovH = Math.round(artH * 0.42);
+      const ovY = artY + Math.round((artH - ovH) / 2);
+      const ovX = x + Math.round(cardW * 0.05);
+      const ovW = cardW - Math.round(cardW * 0.10);
+      drawRoundedRect(ctx, ovX, ovY, ovW, ovH, 3);
+      ctx.fillStyle = meta.overlay;
+      ctx.fill();
+
+      ctx.fillStyle = "#FFFFFF";
+      const ovFont = cardW >= 165 ? 18 : 15;
+      ctx.font = `600 ${ovFont}px "Songti SC", "PingFang SC", serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText((meta.check ? "✓ " : "") + meta.label, x + cardW / 2, ovY + ovH / 2 + 1);
+    }
+
+    ctx.restore();
+  }
+
+  ctx.fillStyle = "#9A8F84";
+  ctx.font = '12px -apple-system, "PingFang SC", sans-serif';
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  ctx.fillText("chacha-gallery.github.io", W - pad, H - footerH / 2);
+
+  try {
+    lastExportDataUrl = canvas.toDataURL("image/jpeg", 0.9);
+    lastExportFilename = `茶稿打卡图_${scopeMeta.title.replace(/[ /+]+/g, "")}.jpg`;
+    previewImg.src = lastExportDataUrl;
+    wrapEl.classList.add("show");
+    dlRow.style.display = "flex";
+    statusEl.textContent = `已生成「${scopeMeta.title}」（${W}×${H}px），手机长按图片即可存相册！`;
+    markBackedUp();
+  } catch (err) {
+    statusEl.textContent = "图片生成失败，请刷新重试或改用单分类生成。";
+  }
 }
 
 const DENSITY_KEY = "chagao_checklist_density_v1";
@@ -1622,6 +2114,7 @@ renderSections();
 initEvents();
 updateStats();
 applyFilters();
+updateBackupIndicators();
 </script>
 </body>
 </html>
