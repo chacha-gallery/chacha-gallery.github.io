@@ -866,6 +866,7 @@
     display: flex;
     flex-direction: column;
     box-shadow: 0 1px 3px rgba(72, 56, 40, 0.04);
+    contain: layout style;
   }
 
   .card-hdr {
@@ -927,6 +928,10 @@
     display: block;
     border-radius: 3px;
     background: #FAF6F0;
+  }
+
+  .card-art img.is-loaded {
+    background: transparent;
   }
 
   .card-note {
@@ -1713,7 +1718,7 @@
 <script src="cloud-sync.js?v=3"></script>
 <script>
 const ITEMS = window.CHAGAO_ITEMS || [];
-const EAGER_IMG_COUNT = 12;
+const BLANK_IMG_SRC = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 const QR_SCRIPT_SRC = "qrcode.js?v=2";
 let qrLibPromise = null;
 
@@ -1743,6 +1748,427 @@ function getAvifSrc(imgPath) {
   if (!/\.webp$/i.test(pathPart)) return "";
   return "avif/" + pathPart.replace(/\.webp$/i, ".avif") + queryPart;
 }
+
+function getThumbWebpSrc(imgPath) {
+  const raw = String(imgPath || "");
+  if (!raw.startsWith("images/")) return raw;
+  return "thumbs/" + raw.slice(7);
+}
+
+function getThumbAvifSrc(imgPath) {
+  const raw = String(imgPath || "");
+  if (!raw.startsWith("images/")) return "";
+  const qIdx = raw.indexOf("?");
+  const pathPart = qIdx >= 0 ? raw.slice(7, qIdx) : raw.slice(7);
+  const queryPart = qIdx >= 0 ? raw.slice(qIdx) : "";
+  if (!/\.webp$/i.test(pathPart)) return "";
+  return "thumbs/" + pathPart.replace(/\.webp$/i, ".avif") + queryPart;
+}
+
+function shouldUseMobileThumb() {
+  const w = window.innerWidth || document.documentElement.clientWidth || 1024;
+  const density = document.body.dataset.density || "compact";
+  // Portrait phones in compact (3-col) / tiny (4-col) need <= 360 physical px at 3x Retina;
+  // desktop, tablets/landscape, and mobile comfort (2-col) always load full-resolution originals.
+  return w <= 520 && density !== "comfort";
+}
+
+function getTargetImgTier() {
+  return shouldUseMobileThumb() ? "thumb" : "full";
+}
+
+function getImgConcurrency() {
+  const w = window.innerWidth || document.documentElement.clientWidth || 1024;
+  return w <= 720 ? 4 : 8;
+}
+
+const imgScheduler = (function createImageScheduler() {
+  const visibleImgs = new Set();
+  const nearImgs = new Set();
+  const inFlight = new Set();
+  let reqSeq = 0;
+  let avifPreferred = null;
+  let syncRaf = 0;
+
+  function isDisplayable(img) {
+    if (!img || !img.isConnected) return false;
+    const card = img.closest(".card");
+    if (!card || card.style.display === "none") return false;
+    const block = card.closest(".section-block");
+    if (block && block.style.display === "none") return false;
+    return true;
+  }
+
+  function needsLoad(img, targetTier) {
+    if (!isDisplayable(img) || inFlight.has(img)) return false;
+    const loadedTier = img.dataset.loadedTier || "";
+    if (loadedTier === "full") return false;
+    if (loadedTier === "thumb") {
+      if (targetTier !== "full") return false;
+      return img.dataset.upgradeState !== "timedout";
+    }
+    const st = img.dataset.loadState || "idle";
+    if (st === "timedout") return false;
+    if (st === "error" && Number(img.dataset.retries || "0") >= 2) return false;
+    return true;
+  }
+
+  function setPictureSources(img, avifUrl, webpUrl) {
+    const pic = img.parentElement;
+    if (pic && pic.tagName === "PICTURE") {
+      let srcEl = pic.querySelector('source[type="image/avif"]');
+      if (avifUrl) {
+        if (!srcEl) {
+          srcEl = document.createElement("source");
+          srcEl.type = "image/avif";
+          pic.insertBefore(srcEl, img);
+        }
+        srcEl.setAttribute("srcset", avifUrl);
+      } else if (srcEl) {
+        srcEl.remove();
+      }
+    }
+    img.src = webpUrl;
+  }
+
+  function recordAvifSupport(img) {
+    const cur = img.currentSrc || "";
+    if (/\.avif(?:$|\?)/i.test(cur)) avifPreferred = true;
+    else if (/\.webp(?:$|\?)/i.test(cur) && avifPreferred === null) avifPreferred = false;
+  }
+
+  function applyFullReady(img, usedAvif) {
+    if (!img) return;
+    const fullWebp = img.dataset.full || "";
+    const fullAvif = img.dataset.fullAvif || "";
+    if (!fullWebp) return;
+    img.onload = null;
+    img.onerror = null;
+    setPictureSources(img, usedAvif ? fullAvif : "", fullWebp);
+    img.dataset.loadedTier = "full";
+    img.dataset.loadState = "loaded";
+    img.classList.add("is-loaded");
+  }
+
+  function buildSteps(img, tier) {
+    const fullWebp = img.dataset.full || "";
+    const fullAvif = img.dataset.fullAvif || "";
+    const thumbWebp = img.dataset.thumbWebp || fullWebp;
+    const thumbAvif = img.dataset.thumbAvif || "";
+    const raw = [];
+    if (tier === "thumb") {
+      if (thumbAvif) raw.push({ avif: thumbAvif, webp: thumbWebp, finalTier: "thumb" });
+      raw.push({ avif: "", webp: thumbWebp, finalTier: "thumb" });
+      if (thumbWebp !== fullWebp) {
+        if (fullAvif) raw.push({ avif: fullAvif, webp: fullWebp, finalTier: "full" });
+        raw.push({ avif: "", webp: fullWebp, finalTier: "full" });
+      }
+    } else {
+      if (fullAvif) raw.push({ avif: fullAvif, webp: fullWebp, finalTier: "full" });
+      raw.push({ avif: "", webp: fullWebp, finalTier: "full" });
+    }
+    const dedup = [];
+    for (const s of raw) {
+      if (!s.webp) continue;
+      const prev = dedup[dedup.length - 1];
+      if (!prev || prev.avif !== s.avif || prev.webp !== s.webp) dedup.push(s);
+    }
+    return dedup;
+  }
+
+  function startUpgradeToFull(img, isPriority) {
+    const fullWebp = img.dataset.full || "";
+    const fullAvif = img.dataset.fullAvif || "";
+    if (!fullWebp) return;
+    inFlight.add(img);
+    const reqId = String(++reqSeq);
+    img.dataset.reqId = reqId;
+    let slotReleased = false;
+    let timer = null;
+
+    const release = () => {
+      if (slotReleased) return;
+      slotReleased = true;
+      if (timer) { clearTimeout(timer); timer = null; }
+      inFlight.delete(img);
+      pump();
+    };
+
+    timer = setTimeout(() => {
+      if (img.dataset.loadedTier !== "full") img.dataset.upgradeState = "timedout";
+      release();
+    }, 18000);
+    const preferAvif = Boolean(fullAvif && (avifPreferred === true || /\.avif(?:$|\?)/i.test(img.currentSrc || "")));
+
+    const tryPreload = (url, usedAvif, allowFallback) => {
+      const hi = new Image();
+      hi.decoding = "async";
+      try { if ("fetchPriority" in hi) hi.fetchPriority = isPriority ? "high" : "low"; } catch (e) {}
+      hi.onload = () => {
+        if (img.dataset.reqId === reqId) {
+          applyFullReady(img, usedAvif);
+        }
+        release();
+      };
+      hi.onerror = () => {
+        if (allowFallback && url !== fullWebp) {
+          tryPreload(fullWebp, false, false);
+        } else {
+          release();
+        }
+      };
+      hi.src = url;
+    };
+
+    tryPreload(preferAvif ? fullAvif : fullWebp, preferAvif, preferAvif);
+  }
+
+  function startLoad(img, tier, isPriority) {
+    if (img.dataset.loadedTier === "thumb" && tier === "full") {
+      startUpgradeToFull(img, isPriority);
+      return;
+    }
+    const steps = buildSteps(img, tier);
+    if (steps.length === 0) return;
+
+    inFlight.add(img);
+    img.dataset.loadState = "loading";
+    const reqId = String(++reqSeq);
+    img.dataset.reqId = reqId;
+    let stepIdx = 0;
+    let slotReleased = false;
+    let timer = null;
+
+    const releaseSlot = () => {
+      if (slotReleased) return;
+      slotReleased = true;
+      if (timer) { clearTimeout(timer); timer = null; }
+      inFlight.delete(img);
+      pump();
+    };
+
+    timer = setTimeout(() => {
+      if (img.dataset.loadState === "loading") img.dataset.loadState = "timedout";
+      releaseSlot();
+    }, 18000);
+    try { if ("fetchPriority" in img) img.fetchPriority = isPriority ? "high" : "auto"; } catch (e) {}
+
+    const runStep = () => {
+      if (img.dataset.reqId !== reqId) {
+        releaseSlot();
+        return;
+      }
+      const step = steps[stepIdx];
+      img.onload = () => {
+        if (img.dataset.reqId !== reqId) return;
+        img.onload = null;
+        img.onerror = null;
+        recordAvifSupport(img);
+        img.dataset.loadedTier = step.finalTier;
+        img.dataset.loadState = "loaded";
+        img.classList.add("is-loaded");
+        releaseSlot();
+      };
+      img.onerror = () => {
+        if (img.dataset.reqId !== reqId) return;
+        stepIdx++;
+        if (stepIdx < steps.length) {
+          runStep();
+        } else {
+          img.onload = null;
+          img.onerror = null;
+          img.dataset.loadState = "error";
+          img.dataset.retries = String((Number(img.dataset.retries || "0")) + 1);
+          releaseSlot();
+        }
+      };
+      setPictureSources(img, step.avif, step.webp);
+    };
+
+    runStep();
+  }
+
+  function pump() {
+    const maxConc = getImgConcurrency();
+    if (inFlight.size >= maxConc) return;
+
+    const targetTier = getTargetImgTier();
+    const visCandidates = [];
+    for (const img of visibleImgs) {
+      if (!isDisplayable(img)) {
+        visibleImgs.delete(img);
+        continue;
+      }
+      if (needsLoad(img, targetTier)) visCandidates.push(img);
+    }
+
+    if (visCandidates.length > 0) {
+      const ranked = visCandidates.map(img => ({ img, r: img.getBoundingClientRect() }));
+      ranked.sort((a, b) => (Math.abs(a.r.top - b.r.top) > 20 ? a.r.top - b.r.top : a.r.left - b.r.left));
+      for (const entry of ranked) {
+        if (inFlight.size >= maxConc) break;
+        startLoad(entry.img, targetTier, true);
+      }
+      return;
+    }
+
+    for (const img of visibleImgs) {
+      if (inFlight.has(img)) return;
+    }
+
+    const prefetchCap = Math.max(2, maxConc - 1);
+    if (inFlight.size >= prefetchCap) return;
+
+    const nearCandidates = [];
+    for (const img of nearImgs) {
+      if (!isDisplayable(img)) {
+        nearImgs.delete(img);
+        continue;
+      }
+      if (!visibleImgs.has(img) && needsLoad(img, targetTier)) {
+        nearCandidates.push(img);
+      }
+    }
+    if (nearCandidates.length === 0) return;
+
+    const vh = window.innerHeight || 800;
+    const rankedNear = nearCandidates.map(img => {
+      const r = img.getBoundingClientRect();
+      const dist = r.top >= vh ? (r.top - vh) : (r.bottom <= 0 ? (0 - r.bottom) * 1.5 : 0);
+      return { img, dist, left: r.left };
+    });
+    rankedNear.sort((a, b) => (Math.abs(a.dist - b.dist) > 20 ? a.dist - b.dist : a.left - b.left));
+
+    for (const entry of rankedNear) {
+      if (inFlight.size >= prefetchCap) break;
+      startLoad(entry.img, targetTier, false);
+    }
+  }
+
+  function syncNow() {
+    const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+    visibleImgs.clear();
+    nearImgs.clear();
+    for (const card of cardEls.values()) {
+      const img = card.querySelector(".card-art img");
+      if (!img || !isDisplayable(img)) continue;
+      const r = card.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) continue;
+      if (r.bottom >= -120 && r.top <= vh + 180) {
+        visibleImgs.add(img);
+        nearImgs.add(img);
+      } else if (r.bottom >= -450 && r.top <= vh + 900) {
+        nearImgs.add(img);
+      }
+    }
+    pump();
+  }
+
+  function scheduleSync() {
+    if (syncRaf) return;
+    syncRaf = requestAnimationFrame(() => {
+      syncRaf = 0;
+      syncNow();
+    });
+  }
+
+  const hasIO = typeof IntersectionObserver !== "undefined";
+  const visObserver = hasIO ? new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      const img = entry.target;
+      if (entry.isIntersecting && isDisplayable(img)) {
+        if ((img.dataset.loadState === "error" || img.dataset.loadState === "timedout") && Number(img.dataset.retries || "0") < 2) {
+          img.dataset.loadState = "idle";
+        }
+        if (img.dataset.upgradeState === "timedout") delete img.dataset.upgradeState;
+        visibleImgs.add(img);
+      } else {
+        visibleImgs.delete(img);
+      }
+    }
+    pump();
+  }, { rootMargin: "120px 0px 180px 0px", threshold: 0.01 }) : null;
+
+  const nearObserver = hasIO ? new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      const img = entry.target;
+      if (entry.isIntersecting && isDisplayable(img)) {
+        nearImgs.add(img);
+      } else {
+        nearImgs.delete(img);
+      }
+    }
+    pump();
+  }, { rootMargin: "450px 0px 900px 0px", threshold: 0.01 }) : null;
+
+  function observe(img) {
+    if (!img || !hasIO) return;
+    visObserver.unobserve(img);
+    nearObserver.unobserve(img);
+    visObserver.observe(img);
+    nearObserver.observe(img);
+  }
+
+  function retryFailed() {
+    for (const card of cardEls.values()) {
+      const img = card.querySelector(".card-art img");
+      if (!img) continue;
+      if (img.dataset.loadState === "error" || img.dataset.loadState === "timedout") {
+        img.dataset.loadState = "idle";
+        img.dataset.retries = "0";
+      }
+      if (img.dataset.upgradeState === "timedout") delete img.dataset.upgradeState;
+    }
+    scheduleSync();
+  }
+
+  function loadFullNow(img, timeoutMs) {
+    if (!img) return Promise.resolve();
+    if (img.dataset.loadedTier === "full" && img.complete && img.naturalWidth > 0) {
+      return Promise.resolve();
+    }
+    const fullWebp = img.dataset.full || "";
+    const fullAvif = img.dataset.fullAvif || "";
+    if (!fullWebp) return Promise.resolve();
+
+    return new Promise(resolve => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(t);
+        resolve();
+      };
+      const t = setTimeout(finish, timeoutMs || 10000);
+      const preferAvif = Boolean(fullAvif && avifPreferred !== false);
+      const tryOne = (url, usedAvif, allowFallback) => {
+        const hi = new Image();
+        hi.onload = () => {
+          applyFullReady(img, usedAvif);
+          finish();
+        };
+        hi.onerror = () => {
+          if (allowFallback && url !== fullWebp) tryOne(fullWebp, false, false);
+          else finish();
+        };
+        hi.src = url;
+      };
+      tryOne(preferAvif ? fullAvif : fullWebp, preferAvif, preferAvif);
+    });
+  }
+
+  return {
+    observe,
+    syncNow,
+    scheduleSync,
+    retryFailed,
+    isDisplayable,
+    applyFullReady,
+    loadFullNow,
+    hasIO,
+    isAvifPreferred: () => avifPreferred === true
+  };
+})();
 
 const THEME_SECTIONS = [
   { key: "food",      title: "食物系 + 其他", accent: "#B8643B", bg: "#FDF4EC", bd: "#E8CEBC" },
@@ -3375,7 +3801,6 @@ function renderSections() {
 
   const pillsHtml = createPillButtonsHtml();
   const secs = getActiveSections();
-  let cardIdx = 0;
 
   for (let sIdx = 0; sIdx < secs.length; sIdx++) {
     const sec = secs[sIdx];
@@ -3398,13 +3823,13 @@ function renderSections() {
     grid.className = "grid";
 
     for (const it of secItems) {
-      const isEager = cardIdx < EAGER_IMG_COUNT;
-      cardIdx++;
       let card = cardEls.get(it.id);
       const st = state[it.id] || "";
       const q = getOwnedQty(it.id);
       if (!card) {
         const avifSrc = getAvifSrc(it.img);
+        const thumbWebpSrc = getThumbWebpSrc(it.img);
+        const thumbAvifSrc = getThumbAvifSrc(it.img);
         card = document.createElement("article");
         card.className = "card";
         card.dataset.id = it.id;
@@ -3416,8 +3841,7 @@ function renderSections() {
           </div>
           <div class="card-art" data-open="${it.id}">
             <picture>
-              ${avifSrc ? `<source srcset="${escapeHtml(avifSrc)}" type="image/avif">` : ""}
-              <img src="${escapeHtml(it.img)}" alt="${escapeHtml(it.title)}"${isEager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">
+              <img src="${BLANK_IMG_SRC}" data-full="${escapeHtml(it.img)}" data-full-avif="${escapeHtml(avifSrc)}" data-thumb-webp="${escapeHtml(thumbWebpSrc)}" data-thumb-avif="${escapeHtml(thumbAvifSrc)}" data-load-state="idle" alt="${escapeHtml(it.title)}" decoding="async">
             </picture>
             ${it.note ? `<div class="card-note">${escapeHtml(it.note)}</div>` : ""}
             <div class="status-overlay">${overlayHtml(st, q)}</div>
@@ -3435,6 +3859,11 @@ function renderSections() {
     block.appendChild(grid);
     sectionEls.set(sec.key, block);
     main.insertBefore(block, emptyEl);
+  }
+
+  for (const card of cardEls.values()) {
+    const img = card.querySelector(".card-art img");
+    if (img) imgScheduler.observe(img);
   }
 }
 
@@ -3640,7 +4069,6 @@ function updateStats() {
 function applyFilters() {
   const q = currentQuery.trim().toLowerCase();
   let totalVisible = 0;
-  let eagerPromoted = 0;
 
   for (const sec of getActiveSections()) {
     const block = sectionEls.get(sec.key);
@@ -3669,13 +4097,6 @@ function applyFilters() {
       const card = cardEls.get(it.id);
       if (card) {
         card.style.display = show ? "" : "none";
-        if (show && eagerPromoted < EAGER_IMG_COUNT) {
-          eagerPromoted++;
-          const img = card.querySelector(".card-art img");
-          if (img && img.getAttribute("loading") === "lazy") {
-            img.removeAttribute("loading");
-          }
-        }
       }
       if (show) secVisible++;
     }
@@ -3693,6 +4114,7 @@ function applyFilters() {
 
   document.getElementById("emptyState").style.display = totalVisible === 0 ? "block" : "none";
   scheduleScrollSpy();
+  imgScheduler.syncNow();
 }
 
 let scrollSpyRaf = 0;
@@ -3732,19 +4154,62 @@ function updateScrollSpy() {
   });
 }
 
+let modalLoadSeq = 0;
 function openModal(id) {
   const it = ITEMS.find(x => x.id === id);
   if (!it) return;
   activeModalId = id;
+  const seq = ++modalLoadSeq;
   document.getElementById("modalNum").textContent = it.num;
   document.getElementById("modalTitle").textContent = it.title;
   const modalAvif = document.getElementById("modalAvifSource");
-  const avifSrc = getAvifSrc(it.img);
-  if (modalAvif) {
-    if (avifSrc) modalAvif.setAttribute("srcset", avifSrc);
-    else modalAvif.removeAttribute("srcset");
+  const modalImg = document.getElementById("modalImg");
+  const fullWebp = it.img;
+  const fullAvif = getAvifSrc(it.img);
+  const card = cardEls.get(id);
+  const cardImg = card ? card.querySelector(".card-art img") : null;
+  const cardLoadedTier = cardImg ? (cardImg.dataset.loadedTier || "") : "";
+  const cardReadySrc = (cardImg && cardLoadedTier && cardImg.complete && cardImg.naturalWidth > 0)
+    ? (cardImg.currentSrc || cardImg.getAttribute("src") || "")
+    : "";
+
+  if (cardLoadedTier === "thumb" && cardReadySrc && cardReadySrc !== fullWebp && cardReadySrc !== fullAvif) {
+    if (modalAvif) modalAvif.removeAttribute("srcset");
+    modalImg.src = cardReadySrc;
+    const preferAvif = Boolean(fullAvif && (/\.avif(?:$|\?)/i.test(cardReadySrc) || imgScheduler.isAvifPreferred()));
+    const upgradeUrl = preferAvif ? fullAvif : fullWebp;
+    const hi = new Image();
+    hi.decoding = "async";
+    hi.onload = () => {
+      if (activeModalId !== id || modalLoadSeq !== seq) return;
+      if (modalAvif) {
+        if (preferAvif) modalAvif.setAttribute("srcset", fullAvif);
+        else modalAvif.removeAttribute("srcset");
+      }
+      modalImg.src = fullWebp;
+      if (cardImg) imgScheduler.applyFullReady(cardImg, preferAvif);
+    };
+    hi.onerror = () => {
+      if (activeModalId !== id || modalLoadSeq !== seq) return;
+      if (preferAvif) {
+        const fb = new Image();
+        fb.onload = () => {
+          if (activeModalId !== id || modalLoadSeq !== seq) return;
+          if (modalAvif) modalAvif.removeAttribute("srcset");
+          modalImg.src = fullWebp;
+          if (cardImg) imgScheduler.applyFullReady(cardImg, false);
+        };
+        fb.src = fullWebp;
+      }
+    };
+    hi.src = upgradeUrl;
+  } else {
+    if (modalAvif) {
+      if (fullAvif) modalAvif.setAttribute("srcset", fullAvif);
+      else modalAvif.removeAttribute("srcset");
+    }
+    modalImg.src = fullWebp;
   }
-  document.getElementById("modalImg").src = it.img;
   const noteEl = document.getElementById("modalNote");
   if (it.note) {
     noteEl.textContent = it.note;
@@ -3828,38 +4293,34 @@ function closeSyncModal() {
 }
 
 async function prepareAndPrint() {
-  showToast("正在加载全部图片，请稍候…");
-  const imgs = Array.from(document.querySelectorAll(".card-art img"));
-  const waits = imgs.map(img => {
-    img.removeAttribute("loading");
-    if (img.complete && img.naturalWidth > 0) return Promise.resolve();
-    return new Promise(resolve => {
-      const done = () => resolve();
-      img.addEventListener("load", done, { once: true });
-      img.addEventListener("error", done, { once: true });
-      setTimeout(done, 8000);
-    });
-  });
-  await Promise.all(waits);
+  const imgs = [];
+  for (const card of cardEls.values()) {
+    const img = card.querySelector(".card-art img");
+    if (!img || !imgScheduler.isDisplayable(img)) continue;
+    if (img.dataset.loadedTier !== "full") imgs.push(img);
+  }
+  if (imgs.length > 0) {
+    showToast(`正在加载全部高清原图（0 / ${imgs.length}）…`, { duration: 15000 });
+    let done = 0;
+    let cursor = 0;
+    const concurrency = 8;
+    async function worker() {
+      while (cursor < imgs.length) {
+        const img = imgs[cursor++];
+        await imgScheduler.loadFullNow(img, 10000);
+        done++;
+        if (done % 12 === 0 || done === imgs.length) {
+          showToast(`正在加载全部高清原图（${done} / ${imgs.length}）…`, { duration: 10000 });
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(concurrency, imgs.length) }, worker));
+  }
   setTimeout(() => window.print(), 100);
 }
 
 function initEvents() {
   document.getElementById("modalFooter").innerHTML = createPillButtonsHtml();
-
-  // Single delegated fallback: if an AVIF <source> fails (e.g. new item without avif/), drop it so <img> loads WebP
-  document.getElementById("mainContainer").addEventListener("error", e => {
-    const img = e.target;
-    if (!img || img.tagName !== "IMG" || img.dataset.avifFallback) return;
-    const pic = img.parentElement;
-    if (pic && pic.tagName === "PICTURE") {
-      const srcEl = pic.querySelector('source[type="image/avif"]');
-      if (srcEl) {
-        img.dataset.avifFallback = "1";
-        srcEl.remove();
-      }
-    }
-  }, true);
 
   document.getElementById("modalImg").addEventListener("error", () => {
     const modalAvif = document.getElementById("modalAvifSource");
@@ -4306,13 +4767,20 @@ function initEvents() {
     }
   });
   window.addEventListener("online", () => {
+    imgScheduler.retryFailed();
     if (isCloudBound() && !isViewingShared) {
       syncWithCloud(false);
     }
   });
 
-  window.addEventListener("scroll", scheduleScrollSpy, { passive: true });
-  window.addEventListener("resize", scheduleScrollSpy, { passive: true });
+  window.addEventListener("scroll", () => {
+    scheduleScrollSpy();
+    if (!imgScheduler.hasIO) imgScheduler.scheduleSync();
+  }, { passive: true });
+  window.addEventListener("resize", () => {
+    scheduleScrollSpy();
+    imgScheduler.scheduleSync();
+  }, { passive: true });
 
   document.getElementById("densityBar").addEventListener("click", e => {
     const btn = e.target.closest(".density-btn");
@@ -4887,6 +5355,9 @@ function applyDensity(mode, save) {
   });
   if (save) {
     try { localStorage.setItem(DENSITY_KEY, valid); } catch (e) {}
+  }
+  if (cardEls.size > 0) {
+    imgScheduler.scheduleSync();
   }
 }
 

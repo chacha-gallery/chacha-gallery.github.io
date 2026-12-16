@@ -24,7 +24,8 @@
 | `index.html` | 单页主程序（页面结构、样式、交互、本地缓存、云同步与打卡图合成逻辑） |
 | `items.js` | 全量图鉴数据（`window.CHAGAO_ITEMS`），每款含 `id` / `num` / `cat` / `shop` / `color` / `title` / `note` / `img` |
 | `images/` | 图鉴高清 WebP 原图资源（命名与 `id` 对应，如 `item_001.webp`，供老浏览器回退与打卡图导出使用） |
-| `avif/` | 与 `images/` 同分辨率的轻度压缩 AVIF 图（通过 `<picture>` 自动优先加载，体积极小且不缩像素；缺失或老设备会自动无缝回退 `images/` 原图） |
+| `avif/` | 与 `images/` 同分辨率的轻度压缩 AVIF 图（电脑端、手机「大图」模式、放大预览与导出 PDF 优先加载，不缩像素；缺失或老设备自动回退 `images/` 原图） |
+| `thumbs/` | 仅用于手机竖屏「小图/中图」网格的 360px 视网膜锐化图（含 `.avif` 与 `.webp`，配合视口优先限流队列大幅提升手机冷启动速度；电脑端、手机「大图」、点开放大与打卡图导出均自动使用全分辨率原图） |
 | `cloud-sync.js` | 轻量零依赖 Supabase RPC 客户端与纯 JS SHA-256 实现 |
 | `sync-config.js` | Supabase 公开接入配置（仅含 Project URL 与前端公开 Publishable key，不含私密密钥） |
 | `qrcode.js` | 零依赖 ISO/IEC 18004 二维码编码器（Byte 模式，支持 Versions 1–24，ECC M） |
@@ -38,7 +39,7 @@
 进度码 `v2:...` 按每款稿图的**永久编号槽位**（如 `item_001` → 槽位 `0`，`item_291` → 槽位 `290`）做位压缩编码，不依赖 `items.js` 的数组顺序：
 
 1. **新增稿图**：
-   - 图片放入 `images/item_292.webp`（可选同时生成同分辨率 `avif/item_292.avif` 以省约 40% 流量，若暂未生成，前端会自动回退加载 `images/` 原图），在 `items.js` 中可插入到任意分类/任意显示位置；
+   - 图片放入 `images/item_292.webp`（可选同时生成同分辨率 `avif/item_292.avif` 及手机网格用的 `thumbs/item_292.avif` + `thumbs/item_292.webp`；若暂未生成，前端会自动按级回退加载 `images/` 原图），在 `items.js` 中可插入到任意分类/任意显示位置；
    - **必须**给新款分配新的递增纯数字 `id`（如 `item_292`、`item_293`…），**切勿**使用非纯数字 `id`（如 `item_291a`）或复用已删除过的 `id`；
    - 显示序号 `num` 建议保持纯数字字符串；「存打卡图」中各分类与色系的款数会自动根据 `items.js` 实时统计，无需手改按钮数量；
    - 页面已内置**高槽位无损保护**：即使老用户在旧缓存标签页拉取到含新款的云端进度，也不会截断抹掉新款数据，刷新后自动显示。
@@ -47,7 +48,7 @@
    - **切勿删除后又复用旧 `id`**；如需新增 `THEME_SECTIONS` 之外的新大分类，需同步在 `index.html` 的 `THEME_SECTIONS` 中注册。
 3. **刷新缓存**：
    - 每次修改 `items.js` 后，请递增 `index.html` 中 `<script src="items.js?v=...">` 和 `<head>` 内 `<link rel="preload" ... href="items.js?v=...">` 的版本号；
-   - 若原地覆盖替换了某张已有的 `.webp` 图片，请同步更新 `avif/` 中对应的 `.avif`（或删除旧 `.avif`），并给该条目在 `items.js` 中的 `img` 路径加上版本号（如 `images/item_004.webp?v=2`）或更换文件名，避免微信与浏览器强缓存继续展示旧图。
+   - 若原地覆盖替换了某张已有的 `.webp` 图片，请同步更新 `avif/` 与 `thumbs/` 中对应的文件（或删除旧衍生图），并给该条目在 `items.js` 中的 `img` 路径加上版本号（如 `images/item_004.webp?v=2`）或更换文件名，避免微信与浏览器强缓存继续展示旧图。
 
 ---
 
