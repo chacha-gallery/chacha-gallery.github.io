@@ -915,6 +915,11 @@
     cursor: zoom-in;
   }
 
+  .card-art picture {
+    width: 100%;
+    display: block;
+  }
+
   .card-art img {
     width: 100%;
     aspect-ratio: 442 / 626;
@@ -1336,6 +1341,11 @@
     align-items: center;
     background: #fff;
   }
+  .modal-body picture {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
   .modal-body img { max-width: min(100%, 340px); max-height: 58vh; object-fit: contain; border-radius: 6px; }
   .modal-body .status-overlay { height: 34%; font-size: 26px; gap: 8px; }
   .modal-body .status-overlay svg { width: 22px; height: 22px; }
@@ -1453,6 +1463,7 @@
     .card-num { font-size: 8.2pt !important; padding: 1px 4px !important; min-width: 20px !important; }
     .card-title { font-size: 8.2pt !important; display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; }
     .card-art { padding: 3px 4px !important; overflow: hidden !important; }
+    .card-art picture { width: 100% !important; display: flex !important; justify-content: center !important; }
     .card-art img { max-height: 64mm !important; width: auto !important; max-width: 100% !important; aspect-ratio: auto !important; background: transparent !important; }
     .card-note { font-size: 7.2pt !important; padding: 1.5px 4px !important; margin-top: 2px !important; }
     .status-overlay { height: 44% !important; font-size: 17pt !important; gap: 6px !important; }
@@ -1550,7 +1561,10 @@
       <button class="modal-close" id="modalClose" aria-label="关闭">×</button>
     </div>
     <div class="modal-body">
-      <img id="modalImg" src="" alt="">
+      <picture id="modalPicture">
+        <source id="modalAvifSource" type="image/avif">
+        <img id="modalImg" src="" alt="">
+      </picture>
       <div class="card-note" id="modalNote" style="display:none"></div>
       <div class="status-overlay" id="modalOverlay"></div>
     </div>
@@ -1718,6 +1732,16 @@ function ensureQRLib() {
     document.head.appendChild(s);
   });
   return qrLibPromise;
+}
+
+function getAvifSrc(imgPath) {
+  const raw = String(imgPath || "");
+  if (!raw.startsWith("images/")) return "";
+  const qIdx = raw.indexOf("?");
+  const pathPart = qIdx >= 0 ? raw.slice(7, qIdx) : raw.slice(7);
+  const queryPart = qIdx >= 0 ? raw.slice(qIdx) : "";
+  if (!/\.webp$/i.test(pathPart)) return "";
+  return "avif/" + pathPart.replace(/\.webp$/i, ".avif") + queryPart;
 }
 
 const THEME_SECTIONS = [
@@ -3380,6 +3404,7 @@ function renderSections() {
       const st = state[it.id] || "";
       const q = getOwnedQty(it.id);
       if (!card) {
+        const avifSrc = getAvifSrc(it.img);
         card = document.createElement("article");
         card.className = "card";
         card.dataset.id = it.id;
@@ -3390,7 +3415,10 @@ function renderSections() {
             <div class="card-title" title="${escapeHtml(it.title)}">${escapeHtml(it.title)}</div>
           </div>
           <div class="card-art" data-open="${it.id}">
-            <img src="${escapeHtml(it.img)}" alt="${escapeHtml(it.title)}"${isEager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">
+            <picture>
+              ${avifSrc ? `<source srcset="${escapeHtml(avifSrc)}" type="image/avif">` : ""}
+              <img src="${escapeHtml(it.img)}" alt="${escapeHtml(it.title)}"${isEager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">
+            </picture>
             ${it.note ? `<div class="card-note">${escapeHtml(it.note)}</div>` : ""}
             <div class="status-overlay">${overlayHtml(st, q)}</div>
             <div class="qty-stepper" data-multi="${q >= 2 ? "1" : "0"}">${qtyStepperHtml(q || 1)}</div>
@@ -3710,6 +3738,12 @@ function openModal(id) {
   activeModalId = id;
   document.getElementById("modalNum").textContent = it.num;
   document.getElementById("modalTitle").textContent = it.title;
+  const modalAvif = document.getElementById("modalAvifSource");
+  const avifSrc = getAvifSrc(it.img);
+  if (modalAvif) {
+    if (avifSrc) modalAvif.setAttribute("srcset", avifSrc);
+    else modalAvif.removeAttribute("srcset");
+  }
   document.getElementById("modalImg").src = it.img;
   const noteEl = document.getElementById("modalNote");
   if (it.note) {
@@ -3812,6 +3846,27 @@ async function prepareAndPrint() {
 
 function initEvents() {
   document.getElementById("modalFooter").innerHTML = createPillButtonsHtml();
+
+  // Single delegated fallback: if an AVIF <source> fails (e.g. new item without avif/), drop it so <img> loads WebP
+  document.getElementById("mainContainer").addEventListener("error", e => {
+    const img = e.target;
+    if (!img || img.tagName !== "IMG" || img.dataset.avifFallback) return;
+    const pic = img.parentElement;
+    if (pic && pic.tagName === "PICTURE") {
+      const srcEl = pic.querySelector('source[type="image/avif"]');
+      if (srcEl) {
+        img.dataset.avifFallback = "1";
+        srcEl.remove();
+      }
+    }
+  }, true);
+
+  document.getElementById("modalImg").addEventListener("error", () => {
+    const modalAvif = document.getElementById("modalAvifSource");
+    if (modalAvif && modalAvif.hasAttribute("srcset")) {
+      modalAvif.removeAttribute("srcset");
+    }
+  });
 
   document.getElementById("mainContainer").addEventListener("click", e => {
     const qtyBtn = e.target.closest(".qty-btn");
