@@ -1,9 +1,9 @@
 /* Lightweight cache-first Service Worker for Chagao Gallery image assets.
- * Only caches same-origin thumbs/, images/, and icon.svg (HTML/JS always stay fresh from network).
+ * Only caches same-origin images/ and icon.svg (HTML/JS always stay fresh from network).
  * Full URL including ?v=... query strings is used as cache key so cache-busting works seamlessly.
  */
-const CACHE_NAME = "chagao-img-v1";
-const IMAGE_PATH_RE = /\/(?:thumbs|images)\/.+\.(?:webp|png|jpe?g|avif)$/i;
+const CACHE_NAME = "chagao-img-v2";
+const IMAGE_PATH_RE = /\/images\/.+\.(?:webp|png|jpe?g|avif)$/i;
 
 self.addEventListener("install", event => {
   self.skipWaiting();

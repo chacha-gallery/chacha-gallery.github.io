@@ -1738,11 +1738,6 @@ function ensureQRLib() {
   return qrLibPromise;
 }
 
-function getThumbSrc(imgPath) {
-  const raw = String(imgPath || "");
-  return raw.startsWith("images/") ? "thumbs/" + raw.slice(7) : raw;
-}
-
 function markImgLoaded(img) {
   if (img) img.classList.add("is-loaded");
 }
@@ -1754,15 +1749,7 @@ function bindCardImgHandlers(img) {
     return;
   }
   img.addEventListener("load", () => markImgLoaded(img), { once: true });
-  img.addEventListener("error", () => {
-    const full = img.dataset.full;
-    if (full && !img.dataset.fallbackUsed && img.getAttribute("src") !== full) {
-      img.dataset.fallbackUsed = "1";
-      img.src = full;
-      return;
-    }
-    markImgLoaded(img);
-  });
+  img.addEventListener("error", () => markImgLoaded(img), { once: true });
 }
 
 const THEME_SECTIONS = [
@@ -3425,7 +3412,6 @@ function renderSections() {
       const st = state[it.id] || "";
       const q = getOwnedQty(it.id);
       if (!card) {
-        const thumbSrc = getThumbSrc(it.img);
         card = document.createElement("article");
         card.className = "card";
         card.dataset.id = it.id;
@@ -3436,7 +3422,7 @@ function renderSections() {
             <div class="card-title" title="${escapeHtml(it.title)}">${escapeHtml(it.title)}</div>
           </div>
           <div class="card-art" data-open="${it.id}">
-            <img src="${escapeHtml(thumbSrc)}" data-full="${escapeHtml(it.img)}" alt="${escapeHtml(it.title)}"${isEager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">
+            <img src="${escapeHtml(it.img)}" alt="${escapeHtml(it.title)}"${isEager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">
             ${it.note ? `<div class="card-note">${escapeHtml(it.note)}</div>` : ""}
             <div class="status-overlay">${overlayHtml(st, q)}</div>
             <div class="qty-stepper" data-multi="${q >= 2 ? "1" : "0"}">${qtyStepperHtml(q || 1)}</div>
@@ -3757,23 +3743,7 @@ function openModal(id) {
   activeModalId = id;
   document.getElementById("modalNum").textContent = it.num;
   document.getElementById("modalTitle").textContent = it.title;
-  const modalImg = document.getElementById("modalImg");
-  const fullSrc = it.img;
-  const cardEl = cardEls.get(id);
-  const cardImg = cardEl ? cardEl.querySelector(".card-art img") : null;
-  const cardReadySrc = (cardImg && cardImg.complete && cardImg.naturalWidth > 0)
-    ? (cardImg.getAttribute("src") || "")
-    : "";
-  if (cardReadySrc && cardReadySrc !== fullSrc) {
-    modalImg.src = cardReadySrc;
-    const hi = new Image();
-    hi.onload = () => {
-      if (activeModalId === id) modalImg.src = fullSrc;
-    };
-    hi.src = fullSrc;
-  } else {
-    modalImg.src = fullSrc;
-  }
+  document.getElementById("modalImg").src = it.img;
   const noteEl = document.getElementById("modalNote");
   if (it.note) {
     noteEl.textContent = it.note;

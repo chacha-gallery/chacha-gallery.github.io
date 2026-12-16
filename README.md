@@ -23,9 +23,8 @@
 | :--- | :--- |
 | `index.html` | 单页主程序（页面结构、样式、交互、本地缓存、云同步与打卡图合成逻辑） |
 | `items.js` | 全量图鉴数据（`window.CHAGAO_ITEMS`），每款含 `id` / `num` / `cat` / `shop` / `color` / `title` / `note` / `img` |
-| `images/` | 图鉴高清 WebP 原图资源（命名与 `id` 对应，如 `item_001.webp`，供放大预览与导出打卡图使用） |
-| `thumbs/` | 列表卡片专用 320px 宽 WebP 缩略图（与 `images/` 同名，大幅降低首屏加载流量；缺失时前端会自动回退加载 `images/` 原图） |
-| `sw.js` | 轻量 Service Worker（仅对 `thumbs/`、`images/`、`icon.svg` 做长期 Cache-First 缓存，HTML/JS 始终走网络获取最新） |
+| `images/` | 图鉴高清 WebP 原图资源（命名与 `id` 对应，如 `item_001.webp`） |
+| `sw.js` | 轻量 Service Worker（仅对 `images/` 与 `icon.svg` 做长期 Cache-First 缓存，HTML/JS 始终走网络获取最新） |
 | `cloud-sync.js` | 轻量零依赖 Supabase RPC 客户端与纯 JS SHA-256 实现 |
 | `sync-config.js` | Supabase 公开接入配置（仅含 Project URL 与前端公开 Publishable key，不含私密密钥） |
 | `qrcode.js` | 零依赖 ISO/IEC 18004 二维码编码器（Byte 模式，支持 Versions 1–24，ECC M） |
@@ -39,7 +38,7 @@
 进度码 `v2:...` 按每款稿图的**永久编号槽位**（如 `item_001` → 槽位 `0`，`item_291` → 槽位 `290`）做位压缩编码，不依赖 `items.js` 的数组顺序：
 
 1. **新增稿图**：
-   - 原图放入 `images/item_292.webp`，建议同时生成同名 320px 缩略图放入 `thumbs/item_292.webp`（例如 `cwebp -resize 320 0 -q 74 -m 6 -sharp_yuv images/item_292.webp -o thumbs/item_292.webp`；若暂未生成，前端也会自动回退加载原图），再在 `items.js` 中插入到任意分类/显示位置；
+   - 图片放入 `images/item_292.webp`，在 `items.js` 中可插入到任意分类/任意显示位置；
    - **必须**给新款分配新的递增纯数字 `id`（如 `item_292`、`item_293`…），**切勿**使用非纯数字 `id`（如 `item_291a`）或复用已删除过的 `id`；
    - 显示序号 `num` 建议保持纯数字字符串；「存打卡图」中各分类与色系的款数会自动根据 `items.js` 实时统计，无需手改按钮数量；
    - 页面已内置**高槽位无损保护**：即使老用户在旧缓存标签页拉取到含新款的云端进度，也不会截断抹掉新款数据，刷新后自动显示。
@@ -48,7 +47,7 @@
    - **切勿删除后又复用旧 `id`**；如需新增 `THEME_SECTIONS` 之外的新大分类，需同步在 `index.html` 的 `THEME_SECTIONS` 中注册。
 3. **刷新缓存**：
    - 每次修改 `items.js` 后，请递增 `index.html` 中 `<script src="items.js?v=...">` 和 `<head>` 内 `<link rel="preload" ... href="items.js?v=...">` 的版本号；
-   - 若原地覆盖替换了某张已有的 `.webp` 图片，请同步更新 `thumbs/` 中对应的缩略图，并给该条目在 `items.js` 中的 `img` 路径加上版本号（如 `images/item_004.webp?v=2`）或更换文件名，避免微信、浏览器与 Service Worker 缓存继续展示旧图。
+   - 若原地覆盖替换了某张已有的 `.webp` 图片，请同时给该条目在 `items.js` 中的 `img` 路径加上版本号（如 `images/item_004.webp?v=2`）或更换文件名，避免微信、浏览器与 Service Worker 缓存继续展示旧图。
 
 ---
 
