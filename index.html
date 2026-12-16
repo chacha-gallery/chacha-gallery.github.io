@@ -1387,11 +1387,11 @@
         <div id="cloudSetupBox">
           <p class="sync-desc" style="margin-bottom:4px;">输入一个用户名后，<strong>每次勾选都会自动存到云端</strong>；以后不小心关掉网页、清缓存或换手机，<strong>再次输入这个用户名</strong>就能直接找回全部进度。</p>
           <div class="cloud-input-row">
-            <input type="text" class="cloud-input" id="cloudPassInput" placeholder="输入用户名（起个好记的昵称或代号即可）" autocomplete="off" maxlength="48">
+            <input type="text" class="cloud-input" id="cloudPassInput" placeholder="输入用户名（建议昵称+数字，如 小茶2026，防重名）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="48">
             <button type="button" class="btn btn-primary" id="btnCloudConnect">保存 / 找回</button>
           </div>
           <div class="cloud-privacy-tip">
-            ⚠️ <strong>安全提醒：</strong>请勿输入手机号、真实姓名、微信号或常用密码等任何个人信息，随便起一个自己记得住的昵称或代号即可。
+            ⚠️ <strong>安全与防重名提醒：</strong>请勿输入手机号、真实姓名、微信号或常用密码；建议起 4 字以上不易重名的代号（如「昵称+数字」），英文字母区分大小写。
           </div>
           <div class="cloud-msg" id="cloudSetupMsg"></div>
         </div>
@@ -1410,8 +1410,8 @@
           <div id="cloudConflictText"></div>
           <div class="sync-row" style="margin-top:8px;">
             <button type="button" class="btn btn-primary" id="btnCloudUseRemote">这是我的，加载云端进度</button>
-            <button type="button" class="btn" id="btnCloudForceLocal">用本机进度覆盖云端</button>
             <button type="button" class="btn" id="btnCloudCancelConflict">不是我的，换个用户名</button>
+            <button type="button" class="btn btn-danger" id="btnCloudForceLocal">用本机进度覆盖云端</button>
           </div>
         </div>
       </div>
@@ -1467,19 +1467,7 @@
     </div>
     <div class="sync-body">
       <p class="sync-desc" style="margin-bottom:8px;">选择要生成的范围，生成后<strong>手机长按图片存相册</strong>即可；每张图底部都会自动附上<strong>恢复进度二维码</strong>，以后微信长按扫图就能继续编辑：</p>
-      <div class="img-export-scopes" id="imgScopeBar">
-        <button type="button" class="btn btn-primary" data-scope="food">食物系 + 其他 (77款)</button>
-        <button type="button" class="btn" data-scope="animal">小动物 (156款)</button>
-        <button type="button" class="btn" data-scope="bonus">福利稿 (22款)</button>
-        <button type="button" class="btn" data-scope="unclaimed">未认领 / 未开售 (36款)</button>
-        <button type="button" class="btn" data-scope="all">全部 291 款总图</button>
-        <button type="button" class="btn" data-scope="color:pink_red"><span class="color-dot" style="background:#E07A8B"></span>粉红系</button>
-        <button type="button" class="btn" data-scope="color:yellow_orange"><span class="color-dot" style="background:#E8A938"></span>橙黄系</button>
-        <button type="button" class="btn" data-scope="color:green"><span class="color-dot" style="background:#5C9A6E"></span>绿色系</button>
-        <button type="button" class="btn" data-scope="color:blue"><span class="color-dot" style="background:#4E8BB8"></span>蓝色系</button>
-        <button type="button" class="btn" data-scope="color:purple"><span class="color-dot" style="background:#8F6EB8"></span>紫色系</button>
-        <button type="button" class="btn" data-scope="color:brown"><span class="color-dot" style="background:#9E6F4E"></span>棕咖奶茶系</button>
-      </div>
+      <div class="img-export-scopes" id="imgScopeBar"></div>
       <div class="img-export-status" id="imgExportStatus">点击上方按钮开始生成高清打卡图</div>
       <div class="img-preview-wrap" id="imgPreviewWrap">
         <img id="exportPreviewImg" src="" alt="茶稿打卡总览图">
@@ -1505,7 +1493,7 @@
 <div class="toast" id="toast"><span id="toastText"></span><button type="button" class="toast-action" id="toastAction" style="display:none;"></button></div>
 
 <script src="items.js?v=291_4"></script>
-<script src="qrcode.js?v=1"></script>
+<script src="qrcode.js?v=2"></script>
 <script src="sync-config.js?v=2"></script>
 <script src="cloud-sync.js?v=2"></script>
 <script>
@@ -1590,16 +1578,19 @@ let MAX_SLOT = -1;
 })();
 
 let state = {};
+let preservedUnknownSlots = {};
 let localUpdatedAt = 0;
 let localHistoryCodes = [];
 let isViewingShared = false;
 let sharedModeKind = ""; // "conflict" | "empty_local" | "older_link_kept" | ""
 let sharedLinkIsNewer = false;
 let pendingSharedState = null;
+let pendingSharedUnknownSlots = null;
 let pendingSharedCount = 0;
 let localCountAtLoad = 0;
 let userHasInteracted = false;
 let persistedStorageRequested = false;
+let staleCatalogWarned = false;
 let groupMode = "cat"; // "cat" | "color"
 let currentCat = "all";
 let currentFilter = "all";
@@ -1612,8 +1603,11 @@ let cloudBind = null; // { hash, masked, rev, lastSyncedCode, lastSyncedAt }
 let cloudSyncStatus = "idle"; // "idle" | "syncing" | "synced" | "dirty" | "error" | "conflict"
 let cloudPushTimer = null;
 let cloudPushInFlight = false;
+let cloudPushInFlightCode = "";
 let cloudPendingResync = false;
 let cloudLastPullAt = 0;
+let lastKeepaliveCode = "";
+let lastKeepaliveAt = 0;
 let cloudConflict = null; // { mode: "bind" | "sync", candidate: { hash, masked }, remote: { state_code, marked_count, owned_count, rev, updated_at } }
 let cloudSwitching = false;
 const cardEls = new Map();
@@ -1634,6 +1628,46 @@ function sanitizeState(rawObj) {
     if (STATUS_META[v] && ITEM_SLOT_BY_ID.has(k)) out[k] = v;
   }
   return out;
+}
+
+function sanitizeUnknownSlots(rawMap) {
+  const out = {};
+  if (!rawMap || typeof rawMap !== "object") return out;
+  for (const [k, v] of Object.entries(rawMap)) {
+    const slot = Number(k);
+    const code = Number(v);
+    if (Number.isInteger(slot) && slot >= 0 && slot <= 10000 && (code === 1 || code === 2 || code === 3) && !ITEM_ID_BY_SLOT.has(slot)) {
+      out[slot] = code;
+    }
+  }
+  return out;
+}
+
+function hasHigherUnknownSlots(unknownMap) {
+  if (!unknownMap || typeof unknownMap !== "object") return false;
+  for (const k of Object.keys(unknownMap)) {
+    if (Number(k) > MAX_SLOT) return true;
+  }
+  return false;
+}
+
+function getTotalMarkedCount(stObj, unknownSlots) {
+  const stCount = Object.keys(stObj || {}).length;
+  const unk = unknownSlots !== undefined
+    ? unknownSlots
+    : (stObj === state ? preservedUnknownSlots : null);
+  const unkCount = (unk && typeof unk === "object") ? Object.keys(unk).length : 0;
+  return stCount + unkCount;
+}
+
+function notifyStaleCatalogOnce() {
+  if (staleCatalogWarned) return;
+  staleCatalogWarned = true;
+  showToast("检测到图鉴已更新，新版进度已自动保护不丢失，建议刷新加载最新图鉴", {
+    duration: 8500,
+    actionLabel: "立即刷新",
+    onAction: () => { window.location.reload(); }
+  });
 }
 
 function readCookie(name) {
@@ -1732,6 +1766,7 @@ function requestPersistentStorageOnce() {
 function loadLocalMeta() {
   let updatedAt = 0;
   let historyCodes = [];
+  let rawPreservedSlots = null;
   try {
     const raw = localStorage.getItem(META_KEY);
     if (raw) {
@@ -1740,6 +1775,9 @@ function loadLocalMeta() {
         if (typeof parsed.updatedAt === "number" && parsed.updatedAt > 0) updatedAt = parsed.updatedAt;
         if (Array.isArray(parsed.historyCodes)) {
           historyCodes = parsed.historyCodes.filter(c => typeof c === "string" && c.startsWith("v2:")).slice(-25);
+        }
+        if (parsed.preservedSlots && typeof parsed.preservedSlots === "object") {
+          rawPreservedSlots = parsed.preservedSlots;
         }
       }
     }
@@ -1750,40 +1788,82 @@ function loadLocalMeta() {
       historyCodes.push(own);
     }
   } catch (e) {}
-  return { updatedAt, historyCodes };
+  return { updatedAt, historyCodes, rawPreservedSlots };
 }
 
-function loadLocalState() {
+function loadLocalBundle() {
   let out = {};
+  let unknownSlots = {};
+  let promoted = false;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       out = sanitizeState(JSON.parse(raw));
     }
   } catch (e) {}
-  if (Object.keys(out).length === 0) {
+
+  let rawPreserved = loadLocalMeta().rawPreservedSlots;
+  if (!rawPreserved) {
+    try {
+      const own = localStorage.getItem(OWN_CODE_KEY);
+      if (own && own.startsWith("v2:")) {
+        const decOwn = decodeStateCodeDetailed(own);
+        if (decOwn && Object.keys(decOwn.unknownSlots).length > 0) {
+          rawPreserved = decOwn.unknownSlots;
+        }
+      }
+    } catch (e) {}
+  }
+
+  if (rawPreserved && typeof rawPreserved === "object") {
+    for (const [k, v] of Object.entries(rawPreserved)) {
+      const slot = Number(k);
+      const code = Number(v);
+      if (!Number.isInteger(slot) || slot < 0 || slot > 10000 || code < 1 || code > 3) continue;
+      const id = ITEM_ID_BY_SLOT.get(slot);
+      if (id) {
+        if (!out[id]) {
+          out[id] = CODE_TO_STATUS[code];
+          promoted = true;
+        }
+      } else {
+        unknownSlots[slot] = code;
+      }
+    }
+  }
+
+  if (Object.keys(out).length === 0 && Object.keys(unknownSlots).length === 0) {
     const cookieVal = readCookie(COOKIE_NAME);
     if (cookieVal && cookieVal.startsWith("v2:")) {
-      const decoded = decodeStateCode(cookieVal);
-      if (decoded && Object.keys(decoded).length > 0) {
-        out = decoded;
+      const decoded = decodeStateCodeDetailed(cookieVal);
+      if (decoded && (Object.keys(decoded.state).length > 0 || Object.keys(decoded.unknownSlots).length > 0)) {
+        out = decoded.state;
+        unknownSlots = decoded.unknownSlots;
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(out));
-          localStorage.setItem(OWN_CODE_KEY, encodeStateCode(out));
+          localStorage.setItem(OWN_CODE_KEY, encodeStateCode(out, unknownSlots));
         } catch (e) {}
       }
     }
   }
-  return out;
+  return { state: out, unknownSlots, promoted };
+}
+
+function loadLocalState() {
+  return loadLocalBundle().state;
 }
 
 function saveLocalState(obj, opts) {
   const options = opts || {};
   const clean = sanitizeState(obj);
-  const code = encodeStateCode(clean);
+  const unk = options.unknownSlots !== undefined
+    ? sanitizeUnknownSlots(options.unknownSlots)
+    : (obj === state ? sanitizeUnknownSlots(preservedUnknownSlots) : {});
+  const code = encodeStateCode(clean, unk);
+  const totalMarked = Object.keys(clean).length + Object.keys(unk).length;
   const now = options.updatedAt || Date.now();
   localUpdatedAt = now;
-  if (Object.keys(clean).length > 0) {
+  if (totalMarked > 0) {
     localHistoryCodes = localHistoryCodes.filter(c => c !== code);
     localHistoryCodes.push(code);
     if (localHistoryCodes.length > 25) localHistoryCodes = localHistoryCodes.slice(-25);
@@ -1791,11 +1871,15 @@ function saveLocalState(obj, opts) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
     localStorage.setItem(OWN_CODE_KEY, code);
-    localStorage.setItem(META_KEY, JSON.stringify({ updatedAt: localUpdatedAt, historyCodes: localHistoryCodes }));
+    localStorage.setItem(META_KEY, JSON.stringify({
+      updatedAt: localUpdatedAt,
+      historyCodes: localHistoryCodes,
+      preservedSlots: unk
+    }));
   } catch (e) {}
-  writeCookie(COOKIE_NAME, Object.keys(clean).length > 0 ? code : "");
+  writeCookie(COOKIE_NAME, totalMarked > 0 ? code : "");
   saveToIndexedDB({ code, updatedAt: localUpdatedAt, historyCodes: localHistoryCodes });
-  if (Object.keys(clean).length > 0) requestPersistentStorageOnce();
+  if (totalMarked > 0) requestPersistentStorageOnce();
 }
 
 function encodeTimestampMinutes(ms) {
@@ -1814,7 +1898,7 @@ function extractLinkTimestamp(input) {
 
 function syncUrlHash() {
   if (window.location.protocol === "file:") return;
-  const count = Object.keys(state).length;
+  const count = getTotalMarkedCount(state, preservedUnknownSlots);
   const tPart = (!isViewingShared && localUpdatedAt > 0) ? "&t=" + encodeTimestampMinutes(localUpdatedAt) : "";
   const target = count > 0
     ? getBasePageUrl() + window.location.search + "#s=" + encodeStateCode(state) + tPart
@@ -1837,12 +1921,23 @@ function isCloudDirty() {
   return encodeStateCode(state) !== (cloudBind.lastSyncedCode || "");
 }
 
-function countStateSummary(stObj) {
+function countStateSummary(stObj, unknownSlots) {
   let marked = 0, owned = 0;
   for (const v of Object.values(stObj || {})) {
     if (STATUS_META[v]) {
       marked++;
       if (v === "owned") owned++;
+    }
+  }
+  const unk = unknownSlots !== undefined
+    ? unknownSlots
+    : (stObj === state ? preservedUnknownSlots : null);
+  if (unk && typeof unk === "object") {
+    for (const code of Object.values(unk)) {
+      if (code >= 1 && code <= 3) {
+        marked++;
+        if (code === 1) owned++;
+      }
     }
   }
   return { marked, owned };
@@ -1926,12 +2021,12 @@ function renderCloudModalUI() {
     if (cloudConflict && cloudConflict.remote) {
       const rem = cloudConflict.remote;
       const remTime = window.ChagaoCloud.formatCloudTime(rem.updated_at) || "未知时间";
-      const localCnt = Object.keys(state).length;
+      const localCnt = countStateSummary(state).marked;
       const textEl = document.getElementById("cloudConflictText");
       if (cloudConflict.mode === "bind") {
         textEl.innerHTML =
           `<strong>云端已有这个用户名的记录</strong>（已标 <strong>${rem.marked_count}</strong> 款，已拥有 ${rem.owned_count} 款，最近更新：${escapeHtml(remTime)}）。<br>` +
-          `为防重名覆盖别人，请确认这是否是你自己的进度：`;
+          `为防重名覆盖别人，请先确认这是否是你自己的进度：`;
         cancelBtn.textContent = "不是我的，换个用户名";
       } else {
         textEl.innerHTML =
@@ -1942,7 +2037,9 @@ function renderCloudModalUI() {
       if (forceBtn) {
         const showForce = localCnt > 0 && rem.state_code !== encodeStateCode(state);
         forceBtn.style.display = showForce ? "" : "none";
-        forceBtn.textContent = `用本机进度（${localCnt}款）覆盖云端`;
+        forceBtn.textContent = cloudConflict.mode === "bind"
+          ? `确定是我的，用本机（${localCnt}款）覆盖云端`
+          : `用本机进度（${localCnt}款）覆盖云端`;
       }
       conflictBox.classList.add("show");
     } else {
@@ -1988,13 +2085,22 @@ async function flushCloudPush(options) {
 
   const { marked, owned } = countStateSummary(state);
   const expectedRev = opts.force ? null : (cloudBind.rev || 1);
+  const targetHash = cloudBind.hash;
 
   if (opts.keepalive) {
+    const now = Date.now();
+    if (curCode === lastKeepaliveCode && now - lastKeepaliveAt < 1500) {
+      return;
+    }
+    lastKeepaliveCode = curCode;
+    lastKeepaliveAt = now;
+    const sentInFlightCode = cloudPushInFlight ? cloudPushInFlightCode : "";
     // Fire-and-forget keepalive save on tab hide/close so the final click still reaches Supabase.
     // If the page stays alive (e.g. switching apps and returning), update rev/lastSyncedCode on resolve.
-    window.ChagaoCloud.save(cloudBind.hash, curCode, marked, owned, expectedRev, { keepalive: true })
+    window.ChagaoCloud.save(targetHash, curCode, marked, owned, expectedRev, { keepalive: true })
       .then(res => {
-        if (res && res.ok && cloudBind) {
+        if (!cloudBind || cloudBind.hash !== targetHash) return;
+        if (res && res.ok) {
           persistCloudBind({
             ...cloudBind,
             rev: res.rev,
@@ -2007,6 +2113,24 @@ async function flushCloudPush(options) {
             updateBackupIndicators();
             updateStats();
           }
+        } else if (res && res.conflict && res.existing) {
+          if (sentInFlightCode && res.existing.state_code === sentInFlightCode) {
+            persistCloudBind({
+              ...cloudBind,
+              rev: res.existing.rev,
+              lastSyncedCode: res.existing.state_code,
+              lastSyncedAt: res.existing.updated_at || cloudBind.lastSyncedAt
+            });
+            if (isCloudDirty() && !cloudPushInFlight) {
+              scheduleCloudPush(250);
+            }
+          } else {
+            cloudConflict = { mode: "sync", candidate: { hash: cloudBind.hash, masked: cloudBind.masked }, remote: res.existing };
+            cloudSyncStatus = "conflict";
+            updateBackupIndicators();
+            updateStats();
+            renderCloudModalUI();
+          }
         }
       })
       .catch(() => {});
@@ -2014,12 +2138,14 @@ async function flushCloudPush(options) {
   }
 
   cloudPushInFlight = true;
+  cloudPushInFlightCode = curCode;
   cloudSyncStatus = "syncing";
   updateBackupIndicators();
   renderCloudModalUI();
 
   try {
-    const res = await window.ChagaoCloud.save(cloudBind.hash, curCode, marked, owned, expectedRev);
+    const res = await window.ChagaoCloud.save(targetHash, curCode, marked, owned, expectedRev);
+    if (!cloudBind || cloudBind.hash !== targetHash) return;
     if (res && res.ok) {
       persistCloudBind({
         ...cloudBind,
@@ -2039,9 +2165,10 @@ async function flushCloudPush(options) {
       cloudSyncStatus = "error";
     }
   } catch (err) {
-    cloudSyncStatus = "error";
+    if (cloudBind && cloudBind.hash === targetHash) cloudSyncStatus = "error";
   } finally {
     cloudPushInFlight = false;
+    cloudPushInFlightCode = "";
     updateBackupIndicators();
     updateStats();
     renderCloudModalUI();
@@ -2054,24 +2181,30 @@ async function flushCloudPush(options) {
   }
 }
 
-async function syncWithCloud(manual) {
+async function syncWithCloud(manual, options) {
+  const opts = options || {};
   if (!isCloudBound() || isViewingShared) return;
   const now = Date.now();
-  if (!manual && now - cloudLastPullAt < 15000) return;
+  if (!manual && !opts.pullOnly && now - cloudLastPullAt < 15000) return;
   cloudLastPullAt = now;
 
-  if (isCloudDirty()) {
+  const localTotal = getTotalMarkedCount(state, preservedUnknownSlots);
+  const preferPullEmpty = Boolean(opts.pullOnly) || (localTotal === 0 && !userHasInteracted);
+
+  if (!preferPullEmpty && isCloudDirty()) {
     await flushCloudPush();
     if (manual && cloudSyncStatus === "synced") showToast("☁️ 已将本机最新进度同步到云端");
     return;
   }
 
+  const targetHash = cloudBind.hash;
   cloudSyncStatus = "syncing";
   updateBackupIndicators();
   renderCloudModalUI();
 
   try {
-    const res = await window.ChagaoCloud.load(cloudBind.hash);
+    const res = await window.ChagaoCloud.load(targetHash);
+    if (!cloudBind || cloudBind.hash !== targetHash || isViewingShared) return;
     if (res && res.found) {
       const curCode = encodeStateCode(state);
       if (res.state_code === curCode) {
@@ -2087,24 +2220,31 @@ async function syncWithCloud(manual) {
           setCloudMessage("cloudBoundMsg", "云端与本机一致，已是最新进度", "ok");
           showToast("☁️ 已是最新进度");
         }
-      } else if (!isCloudDirty() && (res.rev >= (cloudBind.rev || 0) || Object.keys(state).length === 0)) {
-        const decoded = decodeStateCode(res.state_code);
+      } else if (preferPullEmpty || (!isCloudDirty() && (res.rev >= (cloudBind.rev || 0) || getTotalMarkedCount(state, preservedUnknownSlots) === 0))) {
+        const decoded = decodeStateCodeDetailed(res.state_code);
         if (decoded) {
-          state = decoded;
-          saveLocalState(state);
+          state = decoded.state;
+          preservedUnknownSlots = decoded.unknownSlots;
+          saveLocalState(state, { unknownSlots: preservedUnknownSlots });
           syncUrlHash();
+          const syncedCode = encodeStateCode(state, preservedUnknownSlots);
           persistCloudBind({
             ...cloudBind,
             rev: res.rev,
-            lastSyncedCode: res.state_code,
+            lastSyncedCode: syncedCode,
             lastSyncedAt: res.updated_at || new Date().toISOString()
           });
-          try { localStorage.setItem(LAST_BACKUP_CODE_KEY, res.state_code); } catch (e) {}
+          try { localStorage.setItem(LAST_BACKUP_CODE_KEY, syncedCode); } catch (e) {}
           cloudConflict = null;
           cloudSyncStatus = "synced";
           syncAllCardViews();
-          setCloudMessage("cloudBoundMsg", `已拉取云端最新进度（已标 ${Object.keys(state).length} 款）`, "ok");
-          showToast(`☁️ 已自动同步云端最新进度（已标 ${Object.keys(state).length} 款）`);
+          const totalSynced = getTotalMarkedCount(state, preservedUnknownSlots);
+          setCloudMessage("cloudBoundMsg", `已拉取云端最新进度（已标 ${totalSynced} 款）`, "ok");
+          if (decoded.hasHigherSlots) {
+            notifyStaleCatalogOnce();
+          } else {
+            showToast(`☁️ 已自动同步云端最新进度（已标 ${totalSynced} 款）`);
+          }
         }
       } else {
         cloudConflict = { mode: "sync", candidate: { hash: cloudBind.hash, masked: cloudBind.masked }, remote: res };
@@ -2113,17 +2253,19 @@ async function syncWithCloud(manual) {
       }
     } else {
       // Cloud record missing (e.g., reset): push local cleanly if non-empty
-      if (Object.keys(state).length > 0) {
+      if (getTotalMarkedCount(state, preservedUnknownSlots) > 0) {
         await flushCloudPush({ force: true });
       } else {
         cloudSyncStatus = "synced";
       }
     }
   } catch (err) {
-    cloudSyncStatus = "error";
-    if (manual) {
-      setCloudMessage("cloudBoundMsg", "连接云端失败，请检查网络稍后重试（本机进度安全）", "err");
-      showToast("云端连接失败，已安全保存在本机");
+    if (cloudBind && cloudBind.hash === targetHash) {
+      cloudSyncStatus = "error";
+      if (manual) {
+        setCloudMessage("cloudBoundMsg", "连接云端失败，请检查网络稍后重试（本机进度安全）", "err");
+        showToast("云端连接失败，已安全保存在本机");
+      }
     }
   } finally {
     updateBackupIndicators();
@@ -2158,6 +2300,21 @@ async function handleCloudConnect() {
       setCloudMessage("cloudSetupMsg", "");
       renderCloudModalUI();
       return;
+    }
+
+    // Brand-new username -> warn if very short (easy to collide as user base grows),
+    // while still allowing existing short usernames above (loaded.found) to load smoothly.
+    if (Array.from(v.normalized).length <= 3) {
+      const okShort = confirm(
+        `用户名「${v.masked}」较短，人多后容易与别人重名。\n` +
+        `建议加上几位数字或词语（例如「${v.masked}2026」）。\n\n` +
+        `点「取消」回去修改，点「确定」继续使用该用户名。`
+      );
+      if (!okShort) {
+        setCloudMessage("cloudSetupMsg", "建议起一个 4 字以上不易重名的用户名（如 昵称+数字）");
+        if (input) input.focus();
+        return;
+      }
     }
 
     // Brand-new username -> create atomically with expected_rev = 0
@@ -2198,7 +2355,7 @@ async function handleCloudConnect() {
 }
 
 function hasUnbackedChanges() {
-  const count = Object.keys(state).length;
+  const count = getTotalMarkedCount(state, preservedUnknownSlots);
   if (count === 0 || isViewingShared) return false;
   if (isCloudBound()) {
     return isCloudDirty() || cloudSyncStatus === "error" || cloudSyncStatus === "conflict";
@@ -2226,7 +2383,7 @@ function updateBackupIndicators() {
   const tipBtn = document.getElementById("btnTipSave");
   if (!btn) return;
 
-  const count = Object.keys(state).length;
+  const count = getTotalMarkedCount(state, preservedUnknownSlots);
   const cloudReady = isCloudEnabled();
   const bound = isCloudBound();
   const unsaved = hasUnbackedChanges();
@@ -2281,15 +2438,28 @@ function updateBackupIndicators() {
   if (tipBar) tipBar.classList.toggle("show", shouldShow);
 }
 
-function encodeStateCode(stObj) {
-  if (MAX_SLOT < 0) return "v2:";
-  const bitCount = (MAX_SLOT + 1) * 2;
+function encodeStateCode(stObj, unknownSlots) {
+  const unk = unknownSlots !== undefined
+    ? sanitizeUnknownSlots(unknownSlots)
+    : (stObj === state ? preservedUnknownSlots : {});
+  let maxSlot = MAX_SLOT;
+  for (const k of Object.keys(unk)) {
+    const s = Number(k);
+    if (s > maxSlot) maxSlot = s;
+  }
+  if (maxSlot < 0) return "v2:";
+  const bitCount = (maxSlot + 1) * 2;
   const bytes = new Uint8Array(Math.ceil(bitCount / 8));
   for (const [id, st] of Object.entries(stObj || {})) {
     const code = STATUS_TO_CODE[st] || 0;
     if (!code) continue;
     const slot = ITEM_SLOT_BY_ID.get(id);
     if (slot === undefined) continue;
+    const bitPos = slot * 2;
+    bytes[bitPos >> 3] |= (code << (bitPos & 7));
+  }
+  for (const [k, code] of Object.entries(unk)) {
+    const slot = Number(k);
     const bitPos = slot * 2;
     bytes[bitPos >> 3] |= (code << (bitPos & 7));
   }
@@ -2301,7 +2471,7 @@ function encodeStateCode(stObj) {
   return "v2:" + b64;
 }
 
-function decodeStateCode(input) {
+function decodeStateCodeDetailed(input) {
   if (!input) return null;
   let token = String(input).trim();
   const m = token.match(/(?:#|\?|&)?s=(v2:[A-Za-z0-9_-]*)/);
@@ -2320,18 +2490,28 @@ function decodeStateCode(input) {
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   const out = {};
-  const maxDecodedSlot = Math.min(MAX_SLOT, bytes.length * 4 - 1);
-  for (let slot = 0; slot <= maxDecodedSlot; slot++) {
-    const id = ITEM_ID_BY_SLOT.get(slot);
-    if (!id) continue;
+  const unknownSlots = {};
+  let hasHigherSlots = false;
+  const totalSlots = bytes.length * 4;
+  for (let slot = 0; slot < totalSlots; slot++) {
     const bitPos = slot * 2;
     const idx = bitPos >> 3;
     const code = idx < bytes.length ? ((bytes[idx] >> (bitPos & 7)) & 3) : 0;
-    if (code >= 1 && code <= 3) {
+    if (code < 1 || code > 3) continue;
+    const id = ITEM_ID_BY_SLOT.get(slot);
+    if (id) {
       out[id] = CODE_TO_STATUS[code];
+    } else {
+      unknownSlots[slot] = code;
+      if (slot > MAX_SLOT) hasHigherSlots = true;
     }
   }
-  return out;
+  return { state: out, unknownSlots, hasHigherSlots };
+}
+
+function decodeStateCode(input) {
+  const res = decodeStateCodeDetailed(input);
+  return res ? res.state : null;
 }
 
 function getBasePageUrl() {
@@ -2341,7 +2521,7 @@ function getBasePageUrl() {
 
 function buildShareUrl() {
   const base = getBasePageUrl();
-  if (Object.keys(state).length === 0) return base;
+  if (getTotalMarkedCount(state, preservedUnknownSlots) === 0) return base;
   const ts = (!isViewingShared && localUpdatedAt > 0) ? localUpdatedAt : Date.now();
   return base + "#s=" + encodeStateCode(state) + "&t=" + encodeTimestampMinutes(ts);
 }
@@ -2351,20 +2531,27 @@ function loadInitialState() {
   localUpdatedAt = meta.updatedAt;
   localHistoryCodes = meta.historyCodes;
 
-  const localState = loadLocalState();
-  const localCount = Object.keys(localState).length;
-  const localCode = encodeStateCode(localState);
+  const localBundle = loadLocalBundle();
+  const localState = localBundle.state;
+  const localUnknown = localBundle.unknownSlots;
+  if (localBundle.promoted) {
+    saveLocalState(localState, { updatedAt: localUpdatedAt || Date.now(), unknownSlots: localUnknown });
+  }
+  const localCount = getTotalMarkedCount(localState, localUnknown);
+  const localCode = encodeStateCode(localState, localUnknown);
   localCountAtLoad = localCount;
 
   const hash = window.location.hash || "";
   if (hash.includes("s=v2:")) {
-    const shared = decodeStateCode(hash);
+    const shared = decodeStateCodeDetailed(hash);
     if (shared !== null) {
-      const sharedCount = Object.keys(shared).length;
-      const sharedCode = encodeStateCode(shared);
+      const sharedCount = getTotalMarkedCount(shared.state, shared.unknownSlots);
+      const sharedCode = encodeStateCode(shared.state, shared.unknownSlots);
       const linkTs = extractLinkTimestamp(hash);
+      if (shared.hasHigherSlots) notifyStaleCatalogOnce();
       if (sharedCode === localCode) {
         state = localState;
+        preservedUnknownSlots = localUnknown;
         isViewingShared = false;
         sharedModeKind = "";
         syncUrlHash();
@@ -2373,9 +2560,10 @@ function loadInitialState() {
       }
       if (sharedCount > 0) {
         if (localCount === 0) {
-          state = shared;
+          state = shared.state;
+          preservedUnknownSlots = shared.unknownSlots;
           isViewingShared = true;
-          sharedModeKind = "empty_local";
+          sharedModeKind = isCloudBound() ? "conflict" : "empty_local";
           sharedLinkIsNewer = false;
           updateShareBanner();
           return;
@@ -2386,15 +2574,18 @@ function loadInitialState() {
         const isOlderByTime = linkTs > 0 && localUpdatedAt > 0 && (localUpdatedAt - linkTs > 60000);
         if (isOwnOlder || isOlderByTime) {
           state = localState;
+          preservedUnknownSlots = localUnknown;
           isViewingShared = false;
           sharedModeKind = "older_link_kept";
-          pendingSharedState = shared;
+          pendingSharedState = shared.state;
+          pendingSharedUnknownSlots = shared.unknownSlots;
           pendingSharedCount = sharedCount;
           syncUrlHash();
           updateShareBanner();
           return;
         }
-        state = shared;
+        state = shared.state;
+        preservedUnknownSlots = shared.unknownSlots;
         isViewingShared = true;
         sharedModeKind = "conflict";
         sharedLinkIsNewer = linkTs > 0 && localUpdatedAt > 0 && (linkTs - localUpdatedAt > 60000);
@@ -2404,6 +2595,8 @@ function loadInitialState() {
     }
   }
   state = localState;
+  preservedUnknownSlots = localUnknown;
+  if (hasHigherUnknownSlots(preservedUnknownSlots)) notifyStaleCatalogOnce();
   isViewingShared = false;
   sharedModeKind = "";
   syncUrlHash();
@@ -2415,23 +2608,33 @@ async function tryRestoreFromIndexedDB() {
     const savedBind = await loadFromIndexedDB("cloud_bind");
     if (savedBind && typeof savedBind.hash === "string" && /^[0-9a-f]{64}$/.test(savedBind.hash)) {
       persistCloudBind(savedBind);
+      if (isViewingShared && sharedModeKind === "empty_local") {
+        // Protect bound cloud account from accidental overwrite by a shared link
+        sharedModeKind = "conflict";
+        updateShareBanner();
+      }
       updateBackupIndicators();
       updateStats();
     }
   }
-  if (!isViewingShared && !userHasInteracted && Object.keys(state).length === 0) {
+  if (!isViewingShared && !userHasInteracted && getTotalMarkedCount(state, preservedUnknownSlots) === 0) {
     const rec = await loadFromIndexedDB("progress");
-    if (rec && rec.code && !userHasInteracted && !isViewingShared && Object.keys(state).length === 0) {
-      const decoded = decodeStateCode(rec.code);
-      if (decoded && Object.keys(decoded).length > 0) {
-        state = decoded;
+    if (rec && rec.code && !userHasInteracted && !isViewingShared && getTotalMarkedCount(state, preservedUnknownSlots) === 0) {
+      const decoded = decodeStateCodeDetailed(rec.code);
+      if (decoded && getTotalMarkedCount(decoded.state, decoded.unknownSlots) > 0) {
+        state = decoded.state;
+        preservedUnknownSlots = decoded.unknownSlots;
         if (typeof rec.updatedAt === "number" && rec.updatedAt > 0) localUpdatedAt = rec.updatedAt;
         if (Array.isArray(rec.historyCodes)) localHistoryCodes = rec.historyCodes.slice(-25);
-        saveLocalState(state, { updatedAt: localUpdatedAt || Date.now() });
+        saveLocalState(state, { updatedAt: localUpdatedAt || Date.now(), unknownSlots: preservedUnknownSlots });
         syncUrlHash();
         syncAllCardViews();
         updateBackupIndicators();
-        showToast(`已自动从本机备份恢复 ${Object.keys(state).length} 条记录`);
+        if (decoded.hasHigherSlots) {
+          notifyStaleCatalogOnce();
+        } else {
+          showToast(`已自动从本机备份恢复 ${getTotalMarkedCount(state, preservedUnknownSlots)} 条记录`);
+        }
       }
     }
   }
@@ -2447,7 +2650,7 @@ function updateShareBanner() {
   banner.classList.remove("warn");
 
   if (sharedModeKind === "older_link_kept" && pendingSharedState) {
-    const localCnt = Object.keys(state).length;
+    const localCnt = getTotalMarkedCount(state, preservedUnknownSlots);
     document.getElementById("shareBannerText").textContent =
       `检测到打开的是较早的进度链接（已标 ${pendingSharedCount} 款），已自动为你保留本机更新的进度（已标 ${localCnt} 款）`;
     adoptBtn.textContent = "仍要预览该旧链接";
@@ -2468,11 +2671,22 @@ function updateShareBanner() {
     if (st === "buying") buying++;
     if (st === "wishlist") wishlist++;
   }
+  for (const code of Object.values(preservedUnknownSlots)) {
+    if (code >= 1 && code <= 3) totalMarked++;
+    if (code === 1) owned++;
+    if (code === 2) buying++;
+    if (code === 3) wishlist++;
+  }
   if (sharedModeKind === "empty_local") {
     document.getElementById("shareBannerText").textContent =
       `已从链接加载进度（已标 ${totalMarked} 款：已拥有 ${owned}、在途中 ${buying}、待购买 ${wishlist}）。直接勾选会自动保存到本机；如是好友分享的请点右侧新建空白表`;
     adoptBtn.textContent = "这是我的，保存到本机";
     exitBtn.textContent = "这是好友的，新建空白表";
+  } else if (localCountAtLoad === 0 && isCloudBound()) {
+    document.getElementById("shareBannerText").textContent =
+      `正在预览链接中的进度（已标 ${totalMarked} 款：已拥有 ${owned}、在途中 ${buying}、待购买 ${wishlist}）。你已绑定云端用户名「${cloudBind.masked}」，为防误覆盖，当前仅预览不会自动同步`;
+    adoptBtn.textContent = "用此链接覆盖我的云端进度";
+    exitBtn.textContent = "切回我的云端清单";
   } else {
     const newerHint = sharedLinkIsNewer ? "（此链接比本机更新）" : "";
     document.getElementById("shareBannerText").textContent =
@@ -2483,14 +2697,17 @@ function updateShareBanner() {
   banner.classList.add("show");
 }
 
-function saveUndoSnapshot(prevState, label) {
+function saveUndoSnapshot(prevState, label, prevUnknown) {
   const clean = sanitizeState(prevState);
-  const count = Object.keys(clean).length;
+  const unk = prevUnknown !== undefined
+    ? sanitizeUnknownSlots(prevUnknown)
+    : (prevState === state ? sanitizeUnknownSlots(preservedUnknownSlots) : {});
+  const count = Object.keys(clean).length + Object.keys(unk).length;
   if (count === 0) {
     undoSnapshot = null;
     return;
   }
-  undoSnapshot = { code: encodeStateCode(clean), count, label: label || "上一次进度", savedAt: Date.now() };
+  undoSnapshot = { code: encodeStateCode(clean, unk), count, label: label || "上一次进度", savedAt: Date.now() };
   try { localStorage.setItem(UNDO_KEY, JSON.stringify(undoSnapshot)); } catch (e) {}
 }
 
@@ -2506,20 +2723,22 @@ function performUndo() {
     showToast("没有可撤销的记录");
     return;
   }
-  const restored = decodeStateCode(snap.code);
+  const restored = decodeStateCodeDetailed(snap.code);
   if (!restored) return;
-  state = restored;
+  state = restored.state;
+  preservedUnknownSlots = restored.unknownSlots;
   isViewingShared = false;
   sharedModeKind = "";
   pendingSharedState = null;
+  pendingSharedUnknownSlots = null;
   undoSnapshot = null;
   try { localStorage.removeItem(UNDO_KEY); } catch (e) {}
-  saveLocalState(state);
+  saveLocalState(state, { unknownSlots: preservedUnknownSlots });
   syncUrlHash();
   syncAllCardViews();
   updateBackupIndicators();
   scheduleCloudPush(0);
-  showToast(`已撤销，恢复了之前的 ${Object.keys(state).length} 条记录`);
+  showToast(`已撤销，恢复了之前的 ${getTotalMarkedCount(state, preservedUnknownSlots)} 条记录`);
 }
 
 let toastTimer = null;
@@ -2641,7 +2860,9 @@ function getSectionItems(secKey) {
     const ca = shopCnt[a.shop] || 0, cb = shopCnt[b.shop] || 0;
     if (ca !== cb) return cb - ca;
     if (a.shop !== b.shop) return (a.shop || "").localeCompare(b.shop || "");
-    return Number(a.num) - Number(b.num);
+    const na = Number(a.num), nb = Number(b.num);
+    if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) return na - nb;
+    return String(a.num || "").localeCompare(String(b.num || ""), undefined, { numeric: true });
   });
 }
 
@@ -2746,6 +2967,7 @@ function setStatus(id, st) {
   } else if (sharedModeKind === "older_link_kept") {
     sharedModeKind = "";
     pendingSharedState = null;
+    pendingSharedUnknownSlots = null;
   }
 
   saveLocalState(state);
@@ -2809,6 +3031,7 @@ function updateStats() {
       if (state[it.id] === "owned") allOwned++;
     }
   }
+  const hiddenHigherCnt = Object.keys(preservedUnknownSlots).filter(k => Number(k) > MAX_SLOT).length;
   let suffix = " · 本机自动暂存";
   if (isViewingShared) suffix = " · 链接预览中";
   else if (isCloudBound()) {
@@ -2816,9 +3039,10 @@ function updateStats() {
     else if (cloudSyncStatus === "error") suffix = " · 本机已存（云端待重试）";
     else if (cloudSyncStatus === "syncing" || isCloudDirty()) suffix = " · 云端同步中";
     else suffix = " · 云端自动保存";
-  } else if (allMarked > 0 && !hasUnbackedChanges()) suffix = " · 已备份";
+  } else if ((allMarked > 0 || hiddenHigherCnt > 0) && !hasUnbackedChanges()) suffix = " · 已备份";
+  const newerNote = hiddenHigherCnt > 0 ? ` · 另有 ${hiddenHigherCnt} 款新版图件已保护（刷新可见）` : "";
   document.getElementById("summaryText").textContent =
-    `共 ${total} 款 · 已标 ${allMarked}（已拥有 ${allOwned}）${suffix}`;
+    `共 ${total} 款 · 已标 ${allMarked}（已拥有 ${allOwned}）${newerNote}${suffix}`;
 }
 
 function applyFilters() {
@@ -2937,10 +3161,19 @@ function closeModal() {
 function refreshSyncQrIfVisible() {
   const wrap = document.getElementById("syncQrWrap");
   const img = document.getElementById("syncQrImg");
+  const cap = wrap ? wrap.querySelector(".sync-qr-caption") : null;
   if (!wrap || !wrap.classList.contains("show") || !window.ChagaoQR) return;
   try {
-    img.src = window.ChagaoQR.toDataUrl(buildShareUrl(), 240, { quiet: 4 });
-  } catch (e) {}
+    const url = buildShareUrl();
+    const qr = window.ChagaoQR.encode(url);
+    const targetPx = Math.max(240, (qr.size + 8) * 3);
+    img.style.display = "";
+    img.src = window.ChagaoQR.toDataUrl(url, targetPx, { quiet: 4 });
+    if (cap) cap.textContent = "用另一台手机扫码，或截图留存相册，微信长按识别即可恢复当前全部进度";
+  } catch (e) {
+    img.style.display = "none";
+    if (cap) cap.textContent = "当前进度数据较长，暂无法生成二维码，请使用上方「方法 1 用户名云端保存」或复制链接备份。";
+  }
 }
 
 function openSyncModal() {
@@ -3042,47 +3275,67 @@ function initEvents() {
   document.getElementById("btnCloudUseRemote").addEventListener("click", () => {
     if (!cloudConflict || !cloudConflict.remote || !cloudConflict.candidate) return;
     const { candidate, remote } = cloudConflict;
-    const decoded = decodeStateCode(remote.state_code);
+    const decoded = decodeStateCodeDetailed(remote.state_code);
     if (!decoded) {
       showToast("云端进度解析失败");
       return;
     }
-    const prevLocal = loadLocalState();
-    const hadPrev = Object.keys(prevLocal).length > 0 && encodeStateCode(prevLocal) !== remote.state_code;
-    if (hadPrev) saveUndoSnapshot(prevLocal, "加载云端前的进度");
-    state = decoded;
+    const prevBundle = loadLocalBundle();
+    const prevCode = encodeStateCode(prevBundle.state, prevBundle.unknownSlots);
+    const hadPrev = getTotalMarkedCount(prevBundle.state, prevBundle.unknownSlots) > 0 && prevCode !== remote.state_code;
+    if (hadPrev) saveUndoSnapshot(prevBundle.state, "加载云端前的进度", prevBundle.unknownSlots);
+    state = decoded.state;
+    preservedUnknownSlots = decoded.unknownSlots;
     isViewingShared = false;
     sharedModeKind = "";
     pendingSharedState = null;
+    pendingSharedUnknownSlots = null;
     cloudSwitching = false;
     cloudConflict = null;
-    saveLocalState(state);
+    saveLocalState(state, { unknownSlots: preservedUnknownSlots });
     syncUrlHash();
+    const syncedCode = encodeStateCode(state, preservedUnknownSlots);
     persistCloudBind({
       hash: candidate.hash,
       masked: candidate.masked,
       rev: remote.rev,
-      lastSyncedCode: remote.state_code,
+      lastSyncedCode: syncedCode,
       lastSyncedAt: remote.updated_at || new Date().toISOString()
     });
     cloudSyncStatus = "synced";
-    try { localStorage.setItem(LAST_BACKUP_CODE_KEY, remote.state_code); } catch (e) {}
+    try { localStorage.setItem(LAST_BACKUP_CODE_KEY, syncedCode); } catch (e) {}
     syncAllCardViews();
     updateBackupIndicators();
     closeSyncModal();
-    showToast(
-      `☁️ 已恢复云端进度（已标 ${Object.keys(state).length} 款），后续勾选自动同步`,
-      hadPrev ? { actionLabel: "撤销", onAction: performUndo } : undefined
-    );
+    if (decoded.hasHigherSlots) {
+      notifyStaleCatalogOnce();
+    } else {
+      showToast(
+        `☁️ 已恢复云端进度（已标 ${getTotalMarkedCount(state, preservedUnknownSlots)} 款），后续勾选自动同步`,
+        hadPrev ? { actionLabel: "撤销", onAction: performUndo } : undefined
+      );
+    }
   });
   document.getElementById("btnCloudForceLocal").addEventListener("click", async () => {
     if (!cloudConflict || !cloudConflict.candidate) return;
-    const { candidate } = cloudConflict;
+    const prevConflict = cloudConflict;
+    const { candidate, remote, mode } = prevConflict;
+    const localCnt = countStateSummary(state).marked;
+    if (mode === "bind" && remote) {
+      const remCnt = remote.marked_count || 0;
+      const ok = confirm(
+        `⚠️ 高风险操作确认：\n\n` +
+        `用户名「${candidate.masked}」在云端已有 ${remCnt} 款记录。\n` +
+        `如果这是别人的用户名，点击确定会直接覆盖掉对方的云端进度！\n\n` +
+        `确定这是你自己的账号，并要用当前本机的 ${localCnt} 款覆盖云端吗？`
+      );
+      if (!ok) return;
+    }
     const prevBind = cloudBind;
     persistCloudBind({
       hash: candidate.hash,
       masked: candidate.masked,
-      rev: cloudConflict.remote ? cloudConflict.remote.rev : 1,
+      rev: remote ? remote.rev : 1,
       lastSyncedCode: "",
       lastSyncedAt: ""
     });
@@ -3091,9 +3344,13 @@ function initEvents() {
     await flushCloudPush({ force: true });
     if (cloudSyncStatus === "synced") {
       closeSyncModal();
-      showToast(`☁️ 已用本机进度（${Object.keys(state).length} 款）更新云端，后续自动同步`);
-    } else if (prevBind) {
+      showToast(`☁️ 已用本机进度（${localCnt} 款）更新云端，后续自动同步`);
+    } else {
       persistCloudBind(prevBind);
+      cloudConflict = prevConflict;
+      cloudSyncStatus = prevBind ? "error" : "idle";
+      updateBackupIndicators();
+      updateStats();
       renderCloudModalUI();
       showToast("覆盖云端失败，请检查网络稍后重试");
     }
@@ -3153,7 +3410,7 @@ function initEvents() {
   });
   document.getElementById("btnTipClose").addEventListener("click", () => {
     document.getElementById("backupTipBar").classList.remove("show");
-    try { localStorage.setItem(TIP_DISMISSED_AT_KEY, String(Object.keys(state).length)); } catch (e) {}
+    try { localStorage.setItem(TIP_DISMISSED_AT_KEY, String(getTotalMarkedCount(state, preservedUnknownSlots))); } catch (e) {}
   });
 
   document.getElementById("btnCopyShareUrl").addEventListener("click", () => {
@@ -3168,7 +3425,7 @@ function initEvents() {
     nativeShareBtn.addEventListener("click", async () => {
       const url = buildShareUrl();
       document.getElementById("shareUrlBox").value = url;
-      const marked = Object.keys(state).length;
+      const marked = getTotalMarkedCount(state, preservedUnknownSlots);
       try {
         await navigator.share({
           title: "茶稿图鉴打卡进度",
@@ -3201,35 +3458,43 @@ function initEvents() {
 
   document.getElementById("btnApplyCode").addEventListener("click", () => {
     const raw = document.getElementById("importCodeBox").value;
-    const decoded = decodeStateCode(raw);
+    const decoded = decodeStateCodeDetailed(raw);
     if (decoded === null) {
       showToast("链接或进度码格式不正确");
       return;
     }
-    const prevLocal = loadLocalState();
-    const hadPrev = Object.keys(prevLocal).length > 0;
-    if (hadPrev) saveUndoSnapshot(prevLocal, "导入前的进度");
-    state = decoded;
+    const prevBundle = loadLocalBundle();
+    const hadPrev = getTotalMarkedCount(prevBundle.state, prevBundle.unknownSlots) > 0;
+    if (hadPrev) saveUndoSnapshot(prevBundle.state, "导入前的进度", prevBundle.unknownSlots);
+    state = decoded.state;
+    preservedUnknownSlots = decoded.unknownSlots;
     isViewingShared = false;
     sharedModeKind = "";
     pendingSharedState = null;
-    saveLocalState(state);
+    pendingSharedUnknownSlots = null;
+    saveLocalState(state, { unknownSlots: preservedUnknownSlots });
     syncUrlHash();
     markBackedUp();
     syncAllCardViews();
     scheduleCloudPush(0);
     closeSyncModal();
-    showToast(
-      `进度导入成功（已标 ${Object.keys(state).length} 款），已保存到本机`,
-      hadPrev ? { actionLabel: "撤销", onAction: performUndo } : undefined
-    );
+    if (decoded.hasHigherSlots) {
+      notifyStaleCatalogOnce();
+    } else {
+      showToast(
+        `进度导入成功（已标 ${getTotalMarkedCount(state, preservedUnknownSlots)} 款），已保存到本机`,
+        hadPrev ? { actionLabel: "撤销", onAction: performUndo } : undefined
+      );
+    }
   });
 
   document.getElementById("btnAdoptShared").addEventListener("click", () => {
     if (sharedModeKind === "older_link_kept" && pendingSharedState) {
-      localCountAtLoad = Object.keys(state).length;
+      localCountAtLoad = getTotalMarkedCount(state, preservedUnknownSlots);
       state = pendingSharedState;
+      preservedUnknownSlots = pendingSharedUnknownSlots || {};
       pendingSharedState = null;
+      pendingSharedUnknownSlots = null;
       isViewingShared = true;
       sharedModeKind = "conflict";
       sharedLinkIsNewer = false;
@@ -3237,13 +3502,14 @@ function initEvents() {
       updateBackupIndicators();
       return;
     }
-    const prevLocal = loadLocalState();
-    const hadPrev = Object.keys(prevLocal).length > 0;
-    if (hadPrev) saveUndoSnapshot(prevLocal, "覆盖前的进度");
+    const prevBundle = loadLocalBundle();
+    const hadPrev = getTotalMarkedCount(prevBundle.state, prevBundle.unknownSlots) > 0;
+    if (hadPrev) saveUndoSnapshot(prevBundle.state, "覆盖前的进度", prevBundle.unknownSlots);
     isViewingShared = false;
     sharedModeKind = "";
     pendingSharedState = null;
-    saveLocalState(state);
+    pendingSharedUnknownSlots = null;
+    saveLocalState(state, { unknownSlots: preservedUnknownSlots });
     syncUrlHash();
     markBackedUp();
     updateShareBanner();
@@ -3259,17 +3525,27 @@ function initEvents() {
     if (sharedModeKind === "older_link_kept") {
       sharedModeKind = "";
       pendingSharedState = null;
+      pendingSharedUnknownSlots = null;
       updateShareBanner();
       return;
     }
     isViewingShared = false;
     sharedModeKind = "";
     pendingSharedState = null;
-    state = loadLocalState();
+    pendingSharedUnknownSlots = null;
+    const localBundle = loadLocalBundle();
+    state = localBundle.state;
+    preservedUnknownSlots = localBundle.unknownSlots;
     syncUrlHash();
     syncAllCardViews();
     updateBackupIndicators();
-    showToast(Object.keys(state).length > 0 ? "已切回你的本机清单" : "已新建空白清单，可以开始打卡了");
+    const totalLocal = getTotalMarkedCount(state, preservedUnknownSlots);
+    if (totalLocal === 0 && isCloudBound()) {
+      showToast("正在切回你的云端清单…");
+      syncWithCloud(true, { pullOnly: true });
+    } else {
+      showToast(totalLocal > 0 ? "已切回你的本机清单" : "已新建空白清单，可以开始打卡了");
+    }
   });
 
   document.addEventListener("keydown", e => {
@@ -3281,8 +3557,8 @@ function initEvents() {
   });
 
   window.addEventListener("beforeunload", e => {
-    if (!isViewingShared && Object.keys(state).length >= 3) {
-      saveLocalState(state, { updatedAt: localUpdatedAt || Date.now() });
+    if (!isViewingShared && getTotalMarkedCount(state, preservedUnknownSlots) >= 3) {
+      saveLocalState(state, { updatedAt: localUpdatedAt || Date.now(), unknownSlots: preservedUnknownSlots });
       if (isCloudBound()) {
         if (isCloudDirty()) flushCloudPush({ keepalive: true });
         if (cloudSyncStatus === "error" || cloudSyncStatus === "conflict") {
@@ -3298,8 +3574,8 @@ function initEvents() {
 
   const flushOnLeave = () => {
     if (!isViewingShared) {
-      if (Object.keys(state).length > 0) {
-        saveLocalState(state, { updatedAt: localUpdatedAt || Date.now() });
+      if (getTotalMarkedCount(state, preservedUnknownSlots) > 0) {
+        saveLocalState(state, { updatedAt: localUpdatedAt || Date.now(), unknownSlots: preservedUnknownSlots });
       }
       if (isCloudBound() && isCloudDirty()) {
         flushCloudPush({ keepalive: true });
@@ -3377,7 +3653,13 @@ function initEvents() {
   document.getElementById("btnPrint").addEventListener("click", prepareAndPrint);
 
   document.getElementById("btnExportJson").addEventListener("click", () => {
-    const payload = { version: 3, updatedAt: new Date().toISOString(), status: state };
+    const payload = {
+      version: 3,
+      updatedAt: new Date().toISOString(),
+      status: state,
+      stateCode: encodeStateCode(state),
+      preservedSlots: preservedUnknownSlots
+    };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -3399,23 +3681,51 @@ function initEvents() {
         const obj = JSON.parse(String(reader.result));
         const incoming = obj.status || obj;
         if (incoming && typeof incoming === "object") {
-          const prevLocal = loadLocalState();
-          const hadPrev = Object.keys(prevLocal).length > 0;
-          if (hadPrev) saveUndoSnapshot(prevLocal, "导入前的进度");
-          state = sanitizeState(incoming);
+          const prevBundle = loadLocalBundle();
+          const hadPrev = getTotalMarkedCount(prevBundle.state, prevBundle.unknownSlots) > 0;
+          if (hadPrev) saveUndoSnapshot(prevBundle.state, "导入前的进度", prevBundle.unknownSlots);
+          const nextState = sanitizeState(incoming);
+          let nextUnknown = {};
+          let hasHigher = false;
+          if (obj.preservedSlots && typeof obj.preservedSlots === "object") {
+            for (const [k, v] of Object.entries(obj.preservedSlots)) {
+              const slot = Number(k), code = Number(v);
+              if (!Number.isInteger(slot) || slot < 0 || slot > 10000 || code < 1 || code > 3) continue;
+              const id = ITEM_ID_BY_SLOT.get(slot);
+              if (id) {
+                if (!nextState[id]) nextState[id] = CODE_TO_STATUS[code];
+              } else {
+                nextUnknown[slot] = code;
+                if (slot > MAX_SLOT) hasHigher = true;
+              }
+            }
+          } else if (typeof obj.stateCode === "string" && obj.stateCode.startsWith("v2:")) {
+            const dec = decodeStateCodeDetailed(obj.stateCode);
+            if (dec) {
+              nextUnknown = dec.unknownSlots;
+              hasHigher = dec.hasHigherSlots;
+            }
+          }
+          state = nextState;
+          preservedUnknownSlots = nextUnknown;
           isViewingShared = false;
           sharedModeKind = "";
           pendingSharedState = null;
-          saveLocalState(state);
+          pendingSharedUnknownSlots = null;
+          saveLocalState(state, { unknownSlots: preservedUnknownSlots });
           syncUrlHash();
           markBackedUp();
           syncAllCardViews();
           scheduleCloudPush(0);
           closeSyncModal();
-          showToast(
-            `JSON 进度导入成功（已标 ${Object.keys(state).length} 款）`,
-            hadPrev ? { actionLabel: "撤销", onAction: performUndo } : undefined
-          );
+          if (hasHigher) {
+            notifyStaleCatalogOnce();
+          } else {
+            showToast(
+              `JSON 进度导入成功（已标 ${getTotalMarkedCount(state, preservedUnknownSlots)} 款）`,
+              hadPrev ? { actionLabel: "撤销", onAction: performUndo } : undefined
+            );
+          }
         }
       } catch (err) {
         showToast("文件格式不正确，导入失败");
@@ -3430,26 +3740,46 @@ function initEvents() {
       showToast("当前在预览外部链接，请先点顶部「切回我的清单」后再操作");
       return;
     }
-    const count = Object.keys(state).length;
+    const count = getTotalMarkedCount(state, preservedUnknownSlots);
     if (count === 0) {
       showToast("当前还没有勾选记录");
       return;
     }
     if (!confirm(`确定清空当前全部 ${count} 条已勾选状态吗？清空后也可在几秒内点击「撤销」找回。`)) return;
+    userHasInteracted = true;
     if (!isViewingShared) {
-      saveUndoSnapshot(state, "清空前的进度");
+      saveUndoSnapshot(state, "清空前的进度", preservedUnknownSlots);
     }
     state = {};
+    preservedUnknownSlots = {};
     isViewingShared = false;
     sharedModeKind = "";
     pendingSharedState = null;
-    saveLocalState(state);
+    pendingSharedUnknownSlots = null;
+    saveLocalState(state, { unknownSlots: {} });
     syncUrlHash();
     updateBackupIndicators();
     syncAllCardViews();
     scheduleCloudPush(0);
     showToast(`已清空 ${count} 条记录`, { actionLabel: "撤销清空", onAction: performUndo });
   });
+}
+
+function renderImgScopeBar() {
+  const bar = document.getElementById("imgScopeBar");
+  if (!bar) return;
+  let html = "";
+  THEME_SECTIONS.forEach((sec, idx) => {
+    const cnt = ITEMS.filter(it => it.cat === sec.key).length;
+    const cls = idx === 0 ? "btn btn-primary" : "btn";
+    html += `<button type="button" class="${cls}" data-scope="${escapeHtml(sec.key)}">${escapeHtml(sec.title)} (${cnt}款)</button>`;
+  });
+  html += `<button type="button" class="btn" data-scope="all">全部 ${ITEMS.length} 款总图</button>`;
+  COLOR_SECTIONS.forEach(sec => {
+    const cnt = ITEMS.filter(it => (it.color || "brown") === sec.key).length;
+    html += `<button type="button" class="btn" data-scope="color:${escapeHtml(sec.key)}"><span class="color-dot" style="background:${escapeHtml(sec.dot)}"></span>${escapeHtml(sec.title)} (${cnt}款)</button>`;
+  });
+  bar.innerHTML = html;
 }
 
 function openImgModal() {
@@ -3492,7 +3822,7 @@ async function generateChecklistImage(scope) {
   const dlRow = document.getElementById("imgDownloadRow");
   const previewImg = document.getElementById("exportPreviewImg");
 
-  const scopeMeta = {
+  const scopeMetaMap = {
     food:                  { title: "食物系 + 其他", cols: 6, cardW: 176, cardH: 266, gap: 10, pad: 24 },
     animal:                { title: "小动物",       cols: 8, cardW: 152, cardH: 230, gap: 8,  pad: 20 },
     bonus:                 { title: "福利稿",       cols: 5, cardW: 190, cardH: 286, gap: 12, pad: 24 },
@@ -3504,7 +3834,17 @@ async function generateChecklistImage(scope) {
     "color:blue":          { title: "蓝色系",       cols: 6, cardW: 176, cardH: 266, gap: 10, pad: 24 },
     "color:purple":        { title: "紫色系",       cols: 4, cardW: 210, cardH: 316, gap: 14, pad: 24 },
     "color:brown":         { title: "棕咖奶茶系",   cols: 6, cardW: 176, cardH: 266, gap: 10, pad: 24 }
-  }[scope] || { title: "食物系 + 其他", cols: 6, cardW: 176, cardH: 266, gap: 10, pad: 24 };
+  };
+  let scopeMeta = scopeMetaMap[scope];
+  if (!scopeMeta) {
+    if (scope.startsWith("color:")) {
+      const cs = COLOR_SECTIONS.find(s => s.key === scope.slice(6));
+      scopeMeta = { title: cs ? cs.title : "色系", cols: 6, cardW: 176, cardH: 266, gap: 10, pad: 24 };
+    } else {
+      const ts = THEME_SECTIONS.find(s => s.key === scope);
+      scopeMeta = { title: ts ? ts.title : "分类图鉴", cols: 6, cardW: 176, cardH: 266, gap: 10, pad: 24 };
+    }
+  }
 
   let list;
   if (scope === "all") {
@@ -3548,14 +3888,41 @@ async function generateChecklistImage(scope) {
   const rows = Math.ceil(list.length / cols);
   const headerH = 84;
   const hasQR = Boolean(window.ChagaoQR);
-  const footerH = hasQR ? 216 : 42;
+  let qrObj = null;
+  if (hasQR) {
+    try {
+      qrObj = window.ChagaoQR.encode(buildShareUrl());
+    } catch (e) {
+      qrObj = null;
+    }
+  }
   const W = pad * 2 + cols * cardW + (cols - 1) * gap;
+  const qrModules = qrObj ? (qrObj.size + 8) : 0;
+  // Estimate scale first to guard against iOS Safari / WKWebView 16.77 MP canvas area limit & 16384px max dim
+  const MAX_CANVAS_PIXELS = 14500000;
+  const MAX_CANVAS_DIM = 15000;
+  const baseQrBox = qrObj ? Math.max(172, Math.min(Math.floor(W * 0.36), qrModules * 3)) : 0;
+  const estH = headerH + rows * cardH + (rows - 1) * gap + (qrObj ? baseQrBox + 44 : 42);
+  const estScale = Math.min(1, Math.sqrt(MAX_CANVAS_PIXELS / Math.max(1, W * estH)), MAX_CANVAS_DIM / Math.max(1, estH));
+  // Ensure QR modules stay >= 3 physical pixels even if canvasScale < 1 (up to 40% of width)
+  const qrBox = qrObj
+    ? Math.max(baseQrBox, Math.min(Math.floor(W * 0.40), Math.ceil((qrModules * 3) / Math.max(0.5, estScale))))
+    : 0;
+  const footerH = qrObj ? (qrBox + 44) : 42;
   const H = headerH + rows * cardH + (rows - 1) * gap + footerH;
+  const canvasScale = Math.min(1, Math.sqrt(MAX_CANVAS_PIXELS / Math.max(1, W * H)), MAX_CANVAS_DIM / Math.max(1, H));
+  const outW = Math.max(1, Math.round(W * canvasScale));
+  const outH = Math.max(1, Math.round(H * canvasScale));
 
   const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
+  canvas.width = outW;
+  canvas.height = outH;
   const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    statusEl.textContent = "图片生成失败（设备画布受限），请改用单分类生成。";
+    return;
+  }
+  if (canvasScale < 1) ctx.scale(canvasScale, canvasScale);
 
   ctx.fillStyle = "#FAF7F2";
   ctx.fillRect(0, 0, W, H);
@@ -3665,10 +4032,8 @@ async function generateChecklistImage(scope) {
   // Footer with embedded scannable progress recovery QR code
   const footerTop = H - footerH;
   let qrEmbedded = false;
-  if (hasQR) {
+  if (qrObj) {
     try {
-      const qrUrl = buildShareUrl();
-      const qrObj = window.ChagaoQR.encode(qrUrl);
       const cardY = footerTop + 14;
       const cardHFooter = footerH - 28;
       drawRoundedRect(ctx, pad, cardY, W - pad * 2, cardHFooter, 12);
@@ -3678,20 +4043,20 @@ async function generateChecklistImage(scope) {
       ctx.strokeStyle = "#DFD4C6";
       ctx.stroke();
 
-      const qrBox = cardHFooter - 16; // ~172px, fits V8 (49+8)*3 = 171px crisply
       const qrX = W - pad - qrBox - 12;
-      const qrY = cardY + 8;
+      const qrY = cardY + Math.round((cardHFooter - qrBox) / 2);
       drawRoundedRect(ctx, qrX - 4, qrY - 4, qrBox + 8, qrBox + 8, 8);
       ctx.fillStyle = "#FFFFFF";
       ctx.fill();
       window.ChagaoQR.drawToCanvas(ctx, qrObj, qrX, qrY, qrBox, { quiet: 4, dark: "#1F1B18", light: "#FFFFFF" });
       qrEmbedded = true;
 
-      const totalMarkedAll = Object.keys(state).length;
+      const totalMarkedAll = getTotalMarkedCount(state, preservedUnknownSlots);
       const d = new Date();
       const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       const textX = pad + 22;
       const maxTextW = qrX - textX - 24;
+      const midY = cardY + Math.round(cardHFooter / 2);
 
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
@@ -3699,7 +4064,7 @@ async function generateChecklistImage(scope) {
       ctx.font = 'bold 20px "Songti SC", "PingFang SC", "Microsoft YaHei", serif';
       ctx.fillText(
         fitTextEllipsis(ctx, totalMarkedAll > 0 ? "防丢恢复二维码 · 微信长按识别继续编辑" : "在线打卡表 · 微信长按扫码打开", maxTextW),
-        textX, cardY + 46
+        textX, midY - 40
       );
 
       ctx.fillStyle = "#5D4F42";
@@ -3712,14 +4077,14 @@ async function generateChecklistImage(scope) {
             : "扫描右侧二维码即可打开茶稿图鉴在线打卡表，随时勾选统计收藏进度",
           maxTextW
         ),
-        textX, cardY + 86
+        textX, midY
       );
 
       ctx.fillStyle = "#8C8279";
       ctx.font = '13px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
       ctx.fillText(
         fitTextEllipsis(ctx, `chacha-gallery.github.io  ·  生成于 ${dateStr}`, maxTextW),
-        textX, cardY + 128
+        textX, midY + 42
       );
     } catch (e) {}
   }
@@ -3739,8 +4104,8 @@ async function generateChecklistImage(scope) {
     wrapEl.classList.add("show");
     dlRow.style.display = "flex";
     statusEl.textContent = qrEmbedded
-      ? `已生成「${scopeMeta.title}」（${W}×${H}px，底部含恢复二维码），长按存相册后随时扫码就能恢复进度！`
-      : `已生成「${scopeMeta.title}」（${W}×${H}px），手机长按图片即可存相册！`;
+      ? `已生成「${scopeMeta.title}」（${outW}×${outH}px，底部含恢复二维码），长按存相册后随时扫码就能恢复进度！`
+      : `已生成「${scopeMeta.title}」（${outW}×${outH}px），手机长按图片即可存相册！`;
   } catch (err) {
     statusEl.textContent = "图片生成失败，请刷新重试或改用单分类生成。";
   }
@@ -3766,6 +4131,7 @@ if (cloudBind && isCloudEnabled()) cloudSyncStatus = "synced";
 detectEphemeralBrowser();
 loadInitialState();
 renderCatTabs();
+renderImgScopeBar();
 renderSections();
 initEvents();
 updateStats();

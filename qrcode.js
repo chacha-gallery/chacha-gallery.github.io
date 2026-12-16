@@ -1,4 +1,4 @@
-/* Lightweight, zero-dependency ISO/IEC 18004 QR Code encoder (Byte mode, Versions 1-16, ECC M) */
+/* Lightweight, zero-dependency ISO/IEC 18004 QR Code encoder (Byte mode, Versions 1-24, ECC M) */
 (function (global) {
   "use strict";
 
@@ -50,7 +50,7 @@
     return rem;
   }
 
-  // ECC Level M block definitions for Versions 1..16:
+  // ECC Level M block definitions for Versions 1..24:
   // [ecPerBlock, g1Blocks, g1DataCW, g2Blocks, g2DataCW]
   const ECC_M_SPEC = [
     null,
@@ -69,7 +69,15 @@
     [22, 8, 37, 1, 38], // V13
     [24, 4, 40, 5, 41], // V14
     [24, 5, 41, 5, 42], // V15
-    [28, 7, 45, 3, 46]  // V16
+    [28, 7, 45, 3, 46], // V16
+    [28, 10, 46, 1, 47], // V17
+    [26, 9, 43, 4, 44],  // V18
+    [26, 3, 44, 11, 45], // V19
+    [26, 3, 41, 13, 42], // V20
+    [26, 17, 42, 0, 0],  // V21
+    [28, 17, 46, 0, 0],  // V22
+    [28, 4, 47, 14, 48], // V23
+    [28, 6, 45, 14, 46]  // V24
   ];
 
   const ALIGN_POS = [
@@ -89,7 +97,15 @@
     [6, 34, 62],
     [6, 26, 46, 66],
     [6, 26, 48, 70],
-    [6, 26, 50, 74]
+    [6, 26, 50, 74],
+    [6, 30, 54, 78],
+    [6, 30, 56, 82],
+    [6, 30, 58, 86],
+    [6, 34, 62, 90],
+    [6, 28, 50, 72, 94],
+    [6, 26, 50, 74, 98],
+    [6, 30, 54, 78, 102],
+    [6, 28, 54, 80, 106]
   ];
 
   function toUtf8Bytes(str) {
@@ -114,7 +130,7 @@
       const neededBits = 4 + ccBits + byteLen * 8;
       if (neededBits <= totalDataCW * 8) return v;
     }
-    throw new Error("QR payload too long (max V16 ECC-M)");
+    throw new Error("QR payload too long (max V24 ECC-M)");
   }
 
   function buildCodewords(bytes, version) {
