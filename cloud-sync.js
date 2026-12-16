@@ -185,6 +185,15 @@
     }, options);
   }
 
+  function trackVisit(visitorId, source, markedCount, options) {
+    const safeMarked = Math.max(0, Math.min(2000, Math.floor(Number(markedCount) || 0)));
+    return callRpc("track_visit", {
+      p_visitor_id: String(visitorId || ""),
+      p_source: String(source || "other"),
+      p_marked_count: safeMarked
+    }, options);
+  }
+
   function formatCloudTime(iso) {
     if (!iso) return "";
     const d = new Date(iso);
@@ -202,6 +211,7 @@
     buildHeaders,
     load,
     save,
+    trackVisit,
     formatCloudTime
   };
 })(typeof window !== "undefined" ? window : globalThis);

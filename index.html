@@ -9,6 +9,9 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="manifest" href="manifest.json">
+<link rel="preload" as="script" href="items.js?v=291_4">
+<link rel="preload" as="script" href="sync-config.js?v=2">
+<link rel="preload" as="script" href="cloud-sync.js?v=3">
 <meta name="theme-color" content="#244F43">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="茶稿图鉴">
@@ -921,6 +924,24 @@
     background: #FAF6F0;
   }
 
+  .card-art img:not(.is-loaded) {
+    background: linear-gradient(110deg, #FAF6F0 25%, #EFE7DC 45%, #FAF6F0 65%);
+    background-size: 220% 100%;
+    animation: imgShimmer 1.35s ease-in-out infinite;
+  }
+
+  @keyframes imgShimmer {
+    0% { background-position: 100% 0; }
+    100% { background-position: -100% 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card-art img:not(.is-loaded) {
+      animation: none;
+      background: #FAF6F0;
+    }
+  }
+
   .card-note {
     width: calc(100% - 4px);
     margin-top: 3px;
@@ -1450,7 +1471,7 @@
     .card-num { font-size: 8.2pt !important; padding: 1px 4px !important; min-width: 20px !important; }
     .card-title { font-size: 8.2pt !important; display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; }
     .card-art { padding: 3px 4px !important; overflow: hidden !important; }
-    .card-art img { max-height: 64mm !important; width: auto !important; max-width: 100% !important; aspect-ratio: auto !important; background: transparent !important; }
+    .card-art img { max-height: 64mm !important; width: auto !important; max-width: 100% !important; aspect-ratio: auto !important; background: transparent !important; animation: none !important; }
     .card-note { font-size: 7.2pt !important; padding: 1.5px 4px !important; margin-top: 2px !important; }
     .status-overlay { height: 44% !important; font-size: 17pt !important; gap: 6px !important; }
     .status-overlay svg { width: 15pt !important; height: 15pt !important; }
@@ -1692,11 +1713,57 @@
 <div class="toast" id="toast"><span id="toastText"></span><button type="button" class="toast-action" id="toastAction" style="display:none;"></button></div>
 
 <script src="items.js?v=291_4"></script>
-<script src="qrcode.js?v=2"></script>
 <script src="sync-config.js?v=2"></script>
-<script src="cloud-sync.js?v=2"></script>
+<script src="cloud-sync.js?v=3"></script>
 <script>
 const ITEMS = window.CHAGAO_ITEMS || [];
+const EAGER_IMG_COUNT = 12;
+const QR_SCRIPT_SRC = "qrcode.js?v=2";
+let qrLibPromise = null;
+
+function ensureQRLib() {
+  if (window.ChagaoQR) return Promise.resolve(window.ChagaoQR);
+  if (qrLibPromise) return qrLibPromise;
+  qrLibPromise = new Promise(resolve => {
+    const s = document.createElement("script");
+    s.src = QR_SCRIPT_SRC;
+    s.async = true;
+    s.onload = () => resolve(window.ChagaoQR || null);
+    s.onerror = () => {
+      qrLibPromise = null;
+      resolve(null);
+    };
+    document.head.appendChild(s);
+  });
+  return qrLibPromise;
+}
+
+function getThumbSrc(imgPath) {
+  const raw = String(imgPath || "");
+  return raw.startsWith("images/") ? "thumbs/" + raw.slice(7) : raw;
+}
+
+function markImgLoaded(img) {
+  if (img) img.classList.add("is-loaded");
+}
+
+function bindCardImgHandlers(img) {
+  if (!img) return;
+  if (img.complete && img.naturalWidth > 0) {
+    img.classList.add("is-loaded");
+    return;
+  }
+  img.addEventListener("load", () => markImgLoaded(img), { once: true });
+  img.addEventListener("error", () => {
+    const full = img.dataset.full;
+    if (full && !img.dataset.fallbackUsed && img.getAttribute("src") !== full) {
+      img.dataset.fallbackUsed = "1";
+      img.src = full;
+      return;
+    }
+    markImgLoaded(img);
+  });
+}
 
 const THEME_SECTIONS = [
   { key: "food",      title: "食物系 + 其他", accent: "#B8643B", bg: "#FDF4EC", bd: "#E8CEBC" },
@@ -3329,6 +3396,7 @@ function renderSections() {
 
   const pillsHtml = createPillButtonsHtml();
   const secs = getActiveSections();
+  let cardIdx = 0;
 
   for (let sIdx = 0; sIdx < secs.length; sIdx++) {
     const sec = secs[sIdx];
@@ -3351,10 +3419,13 @@ function renderSections() {
     grid.className = "grid";
 
     for (const it of secItems) {
+      const isEager = cardIdx < EAGER_IMG_COUNT;
+      cardIdx++;
       let card = cardEls.get(it.id);
       const st = state[it.id] || "";
       const q = getOwnedQty(it.id);
       if (!card) {
+        const thumbSrc = getThumbSrc(it.img);
         card = document.createElement("article");
         card.className = "card";
         card.dataset.id = it.id;
@@ -3365,13 +3436,14 @@ function renderSections() {
             <div class="card-title" title="${escapeHtml(it.title)}">${escapeHtml(it.title)}</div>
           </div>
           <div class="card-art" data-open="${it.id}">
-            <img src="${it.img}" alt="${escapeHtml(it.title)}" loading="lazy" decoding="async">
+            <img src="${escapeHtml(thumbSrc)}" data-full="${escapeHtml(it.img)}" alt="${escapeHtml(it.title)}"${isEager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">
             ${it.note ? `<div class="card-note">${escapeHtml(it.note)}</div>` : ""}
             <div class="status-overlay">${overlayHtml(st, q)}</div>
             <div class="qty-stepper" data-multi="${q >= 2 ? "1" : "0"}">${qtyStepperHtml(q || 1)}</div>
           </div>
           <div class="card-footer">${pillsHtml}</div>
         `;
+        bindCardImgHandlers(card.querySelector(".card-art img"));
         cardEls.set(it.id, card);
       } else {
         syncCardView(it.id);
@@ -3587,6 +3659,7 @@ function updateStats() {
 function applyFilters() {
   const q = currentQuery.trim().toLowerCase();
   let totalVisible = 0;
+  let eagerPromoted = 0;
 
   for (const sec of getActiveSections()) {
     const block = sectionEls.get(sec.key);
@@ -3613,7 +3686,16 @@ function applyFilters() {
 
       const show = okFilter && okQuery;
       const card = cardEls.get(it.id);
-      if (card) card.style.display = show ? "" : "none";
+      if (card) {
+        card.style.display = show ? "" : "none";
+        if (show && eagerPromoted < EAGER_IMG_COUNT) {
+          eagerPromoted++;
+          const img = card.querySelector(".card-art img");
+          if (img && img.getAttribute("loading") === "lazy") {
+            img.removeAttribute("loading");
+          }
+        }
+      }
       if (show) secVisible++;
     }
 
@@ -3675,7 +3757,23 @@ function openModal(id) {
   activeModalId = id;
   document.getElementById("modalNum").textContent = it.num;
   document.getElementById("modalTitle").textContent = it.title;
-  document.getElementById("modalImg").src = it.img;
+  const modalImg = document.getElementById("modalImg");
+  const fullSrc = it.img;
+  const cardEl = cardEls.get(id);
+  const cardImg = cardEl ? cardEl.querySelector(".card-art img") : null;
+  const cardReadySrc = (cardImg && cardImg.complete && cardImg.naturalWidth > 0)
+    ? (cardImg.getAttribute("src") || "")
+    : "";
+  if (cardReadySrc && cardReadySrc !== fullSrc) {
+    modalImg.src = cardReadySrc;
+    const hi = new Image();
+    hi.onload = () => {
+      if (activeModalId === id) modalImg.src = fullSrc;
+    };
+    hi.src = fullSrc;
+  } else {
+    modalImg.src = fullSrc;
+  }
   const noteEl = document.getElementById("modalNote");
   if (it.note) {
     noteEl.textContent = it.note;
@@ -3710,11 +3808,21 @@ function closeModal() {
   document.getElementById("modal").classList.remove("open");
 }
 
-function refreshSyncQrIfVisible() {
+async function refreshSyncQrIfVisible() {
   const wrap = document.getElementById("syncQrWrap");
   const img = document.getElementById("syncQrImg");
   const cap = wrap ? wrap.querySelector(".sync-qr-caption") : null;
-  if (!wrap || !wrap.classList.contains("show") || !window.ChagaoQR) return;
+  if (!wrap || !wrap.classList.contains("show")) return;
+  if (!window.ChagaoQR) {
+    if (cap) cap.textContent = "正在加载二维码模块…";
+    await ensureQRLib();
+    if (!wrap.classList.contains("show")) return;
+  }
+  if (!window.ChagaoQR) {
+    img.style.display = "none";
+    if (cap) cap.textContent = "二维码模块加载失败，请刷新重试或直接复制上方链接备份。";
+    return;
+  }
   try {
     const url = buildShareUrl();
     const qr = window.ChagaoQR.encode(url);
@@ -4505,6 +4613,7 @@ async function generateChecklistImage(scope) {
   wrapEl.classList.remove("show");
   dlRow.style.display = "none";
 
+  const qrLibReady = ensureQRLib();
   const loaded = new Array(list.length);
   let doneCnt = 0;
   const concurrency = 12;
@@ -4519,7 +4628,10 @@ async function generateChecklistImage(scope) {
       }
     }
   }
-  await Promise.all(Array.from({ length: Math.min(concurrency, list.length) }, worker));
+  await Promise.all([
+    qrLibReady,
+    ...Array.from({ length: Math.min(concurrency, list.length) }, worker)
+  ]);
   statusEl.textContent = "正在合成高清总览图与恢复二维码…";
 
   const { cols, cardW, cardH, gap, pad } = scopeMeta;
@@ -4801,6 +4913,87 @@ updateStats();
 applyFilters();
 updateBackupIndicators();
 tryRestoreFromIndexedDB();
+
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }, { once: true });
+}
+
+(function scheduleVisitTracking() {
+  const VISITOR_ID_KEY = "chagao_visitor_id_v1";
+  const VISIT_SENT_KEY = "chagao_visit_sent_at_v1";
+  const VISIT_THROTTLE_MS = 30 * 60 * 1000;
+
+  function randomHex32() {
+    if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+      const buf = new Uint8Array(16);
+      window.crypto.getRandomValues(buf);
+      return Array.from(buf, b => b.toString(16).padStart(2, "0")).join("");
+    }
+    let out = "";
+    for (let i = 0; i < 32; i++) out += Math.floor(Math.random() * 16).toString(16);
+    return out;
+  }
+
+  function getOrCreateVisitorId() {
+    const valid = id => /^[0-9a-f]{16,64}$/.test(String(id || ""));
+    try {
+      const saved = localStorage.getItem(VISITOR_ID_KEY);
+      if (valid(saved)) return saved;
+      const fresh = randomHex32();
+      localStorage.setItem(VISITOR_ID_KEY, fresh);
+      return fresh;
+    } catch (e) {}
+    try {
+      const sess = sessionStorage.getItem(VISITOR_ID_KEY);
+      if (valid(sess)) return sess;
+      const fresh = randomHex32();
+      sessionStorage.setItem(VISITOR_ID_KEY, fresh);
+      return fresh;
+    } catch (e) {}
+    return randomHex32();
+  }
+
+  function detectVisitSource() {
+    const ua = navigator.userAgent || "";
+    const ref = document.referrer || "";
+    if (/wxwork/i.test(ua)) return "wxwork";
+    if (/MicroMessenger/i.test(ua)) return "wechat";
+    if (/xhs|xiaohongshu/i.test(ua) || /xiaohongshu\.com|xhslink\.com/i.test(ref)) return "xhs";
+    if (/\bQQ\/|MQQBrowser/i.test(ua)) return "qq";
+    if (/Weibo/i.test(ua) || /weibo\.(com|cn)/i.test(ref)) return "weibo";
+    if (/Aweme|BytedanceWebview|Toutiao/i.test(ua)) return "douyin";
+    if (/Edg(?:A|iOS)?\//i.test(ua)) return "edge";
+    if (/Firefox\/|FxiOS\//i.test(ua)) return "firefox";
+    if (/Chrome\/|CriOS\//i.test(ua)) return "chrome";
+    if (/Safari\//i.test(ua)) return "safari";
+    return "other";
+  }
+
+  function sendVisit() {
+    if (!isCloudEnabled() || !window.ChagaoCloud || typeof window.ChagaoCloud.trackVisit !== "function") return;
+    if (location.protocol !== "https:" && location.protocol !== "http:") return;
+    if (location.hostname === "localhost" || location.hostname === "127.0.0.1") return;
+    try {
+      const last = Number(sessionStorage.getItem(VISIT_SENT_KEY) || "0");
+      if (last > 0 && Date.now() - last < VISIT_THROTTLE_MS) return;
+    } catch (e) {}
+
+    const vid = getOrCreateVisitorId();
+    const src = detectVisitSource();
+    const marked = isViewingShared ? 0 : getTotalMarkedCount(state, preservedUnknownSlots);
+    window.ChagaoCloud.trackVisit(vid, src, marked, { keepalive: true, timeoutMs: 8000 })
+      .then(() => {
+        try { sessionStorage.setItem(VISIT_SENT_KEY, String(Date.now())); } catch (e) {}
+      })
+      .catch(() => {});
+  }
+
+  window.addEventListener("load", () => {
+    setTimeout(sendVisit, 1500);
+  }, { once: true });
+})();
 </script>
 </body>
 </html>

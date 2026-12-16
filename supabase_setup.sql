@@ -228,5 +228,185 @@ grant execute on function public.sync_load(text) to anon, authenticated;
 grant execute on function public.sync_save(text, text, integer, integer, bigint) to anon, authenticated;
 grant execute on function public.sync_ping() to anon, authenticated;
 
--- 8. 立即刷新 PostgREST API 缓存
+-- ============================================================================
+-- 8. 隐私友好访客统计（PV / 独立访客 UV / 独立 IP 哈希，不存明文 IP）
+--    可在 Supabase 控制台 Table Editor 直接查看以下三张表：
+--      - site_daily_stats : 按天（北京时间）汇总 PV、独立访客、独立 IP、新增访客
+--      - site_visitors    : 历史累计独立访客明细（总行数 = 累计独立访客数，含来源与勾选数）
+--      - site_unique_ips  : 历史累计独立 IP 哈希（总行数 = 累计独立 IP 数，不含明文 IP）
+-- ============================================================================
+
+create table if not exists public.site_daily_stats (
+  stat_date date primary key,
+  page_views bigint not null default 0 check (page_views >= 0),
+  unique_visitors bigint not null default 0 check (unique_visitors >= 0),
+  unique_ips bigint not null default 0 check (unique_ips >= 0),
+  new_visitors bigint not null default 0 check (new_visitors >= 0),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.site_visitors (
+  visitor_id text primary key
+    check (visitor_id ~ '^[0-9a-f]{16,64}$'),
+  first_ip_hash text not null default ''
+    check (first_ip_hash = '' or first_ip_hash ~ '^[0-9a-f]{64}$'),
+  last_ip_hash text not null default ''
+    check (last_ip_hash = '' or last_ip_hash ~ '^[0-9a-f]{64}$'),
+  visit_count bigint not null default 1 check (visit_count >= 1),
+  last_source text not null default 'other'
+    check (last_source in ('wechat', 'wxwork', 'qq', 'xhs', 'weibo', 'douyin', 'safari', 'chrome', 'edge', 'firefox', 'other')),
+  last_marked_count integer not null default 0
+    check (last_marked_count >= 0 and last_marked_count <= 2000),
+  first_seen_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now()
+);
+
+create table if not exists public.site_unique_ips (
+  ip_hash text primary key
+    check (ip_hash ~ '^[0-9a-f]{64}$'),
+  visit_count bigint not null default 1 check (visit_count >= 1),
+  first_seen_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now()
+);
+
+create table if not exists public.site_daily_dedup (
+  stat_date date not null,
+  kind text not null check (kind in ('visitor', 'ip')),
+  key_hash text not null check (length(key_hash) between 16 and 64),
+  primary key (stat_date, kind, key_hash)
+);
+
+create index if not exists idx_site_visitors_last_seen
+  on public.site_visitors (last_seen_at desc);
+
+create index if not exists idx_site_unique_ips_last_seen
+  on public.site_unique_ips (last_seen_at desc);
+
+-- 锁死访客统计表的直接读写权限（外部拿着公开 Key 既无法查表也无法篡改）
+alter table public.site_daily_stats enable row level security;
+alter table public.site_visitors enable row level security;
+alter table public.site_unique_ips enable row level security;
+alter table public.site_daily_dedup enable row level security;
+
+revoke all on table public.site_daily_stats from anon, authenticated, public;
+revoke all on table public.site_visitors from anon, authenticated, public;
+revoke all on table public.site_unique_ips from anon, authenticated, public;
+revoke all on table public.site_daily_dedup from anon, authenticated, public;
+
+-- 受限 RPC ④：记录一次页面访问（只写不返回任何统计数据，自动按 IP 哈希与匿名访客 ID 去重）
+create or replace function public.track_visit(
+  p_visitor_id text,
+  p_source text default 'other',
+  p_marked_count integer default 0
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_catalog
+as $$
+declare
+  v_today date := (now() at time zone 'Asia/Shanghai')::date;
+  v_source text;
+  v_marked integer;
+  v_headers jsonb;
+  v_raw_ip text;
+  v_ip_hash text := '';
+  v_is_alltime_new_visitor boolean := false;
+  v_is_daily_new_visitor boolean := false;
+  v_is_daily_new_ip boolean := false;
+begin
+  if p_visitor_id is null or p_visitor_id !~ '^[0-9a-f]{16,64}$' then
+    raise exception 'invalid_visitor_id' using errcode = '22023';
+  end if;
+
+  v_source := case
+    when p_source in ('wechat', 'wxwork', 'qq', 'xhs', 'weibo', 'douyin', 'safari', 'chrome', 'edge', 'firefox', 'other')
+    then p_source
+    else 'other'
+  end;
+
+  v_marked := least(2000, greatest(0, coalesce(p_marked_count, 0)));
+
+  begin
+    v_headers := coalesce(nullif(current_setting('request.headers', true), '')::jsonb, '{}'::jsonb);
+  exception when others then
+    v_headers := '{}'::jsonb;
+  end;
+
+  v_raw_ip := coalesce(
+    nullif(trim(v_headers->>'cf-connecting-ip'), ''),
+    nullif(trim(split_part(coalesce(v_headers->>'x-forwarded-for', ''), ',', 1)), ''),
+    nullif(trim(v_headers->>'x-real-ip'), '')
+  );
+
+  if v_raw_ip is not null and length(v_raw_ip) <= 128 then
+    v_ip_hash := encode(pg_catalog.sha256(convert_to('chacha-gallery:ip:v1:' || v_raw_ip, 'UTF8')), 'hex');
+  end if;
+
+  -- 1) 更新累计独立访客表，判断是否为历史首次到访的新访客
+  insert into public.site_visitors (visitor_id, first_ip_hash, last_ip_hash, visit_count, last_source, last_marked_count)
+  values (p_visitor_id, v_ip_hash, v_ip_hash, 1, v_source, v_marked)
+  on conflict (visitor_id) do update
+     set first_ip_hash = case
+           when public.site_visitors.first_ip_hash = '' and excluded.first_ip_hash <> ''
+           then excluded.first_ip_hash
+           else public.site_visitors.first_ip_hash
+         end,
+         last_ip_hash = case
+           when excluded.last_ip_hash <> '' then excluded.last_ip_hash
+           else public.site_visitors.last_ip_hash
+         end,
+         visit_count = public.site_visitors.visit_count + 1,
+         last_source = excluded.last_source,
+         last_marked_count = excluded.last_marked_count,
+         last_seen_at = now()
+  returning (xmax = 0) into v_is_alltime_new_visitor;
+
+  -- 2) 更新累计独立 IP 哈希表
+  if v_ip_hash <> '' then
+    insert into public.site_unique_ips (ip_hash, visit_count)
+    values (v_ip_hash, 1)
+    on conflict (ip_hash) do update
+       set visit_count = public.site_unique_ips.visit_count + 1,
+           last_seen_at = now();
+  end if;
+
+  -- 3) 当日独立访客 / 独立 IP 原子去重
+  insert into public.site_daily_dedup (stat_date, kind, key_hash)
+  values (v_today, 'visitor', p_visitor_id)
+  on conflict (stat_date, kind, key_hash) do nothing;
+  v_is_daily_new_visitor := found;
+
+  if v_ip_hash <> '' then
+    insert into public.site_daily_dedup (stat_date, kind, key_hash)
+    values (v_today, 'ip', v_ip_hash)
+    on conflict (stat_date, kind, key_hash) do nothing;
+    v_is_daily_new_ip := found;
+  end if;
+
+  -- 4) 原子累加当日汇总表
+  insert into public.site_daily_stats (stat_date, page_views, unique_visitors, unique_ips, new_visitors, updated_at)
+  values (
+    v_today,
+    1,
+    case when v_is_daily_new_visitor then 1 else 0 end,
+    case when v_is_daily_new_ip then 1 else 0 end,
+    case when v_is_alltime_new_visitor then 1 else 0 end,
+    now()
+  )
+  on conflict (stat_date) do update
+     set page_views = public.site_daily_stats.page_views + 1,
+         unique_visitors = public.site_daily_stats.unique_visitors + excluded.unique_visitors,
+         unique_ips = public.site_daily_stats.unique_ips + excluded.unique_ips,
+         new_visitors = public.site_daily_stats.new_visitors + excluded.new_visitors,
+         updated_at = now();
+
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
+revoke all on function public.track_visit(text, text, integer) from public;
+grant execute on function public.track_visit(text, text, integer) to anon, authenticated;
+
+-- 9. 立即刷新 PostgREST API 缓存
 notify pgrst, 'reload schema';

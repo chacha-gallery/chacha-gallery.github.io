@@ -23,11 +23,13 @@
 | :--- | :--- |
 | `index.html` | 单页主程序（页面结构、样式、交互、本地缓存、云同步与打卡图合成逻辑） |
 | `items.js` | 全量图鉴数据（`window.CHAGAO_ITEMS`），每款含 `id` / `num` / `cat` / `shop` / `color` / `title` / `note` / `img` |
-| `images/` | 图鉴 WebP 图片资源（命名与 `id` 对应，如 `item_001.webp`） |
+| `images/` | 图鉴高清 WebP 原图资源（命名与 `id` 对应，如 `item_001.webp`，供放大预览与导出打卡图使用） |
+| `thumbs/` | 列表卡片专用 320px 宽 WebP 缩略图（与 `images/` 同名，大幅降低首屏加载流量；缺失时前端会自动回退加载 `images/` 原图） |
+| `sw.js` | 轻量 Service Worker（仅对 `thumbs/`、`images/`、`icon.svg` 做长期 Cache-First 缓存，HTML/JS 始终走网络获取最新） |
 | `cloud-sync.js` | 轻量零依赖 Supabase RPC 客户端与纯 JS SHA-256 实现 |
 | `sync-config.js` | Supabase 公开接入配置（仅含 Project URL 与前端公开 Publishable key，不含私密密钥） |
 | `qrcode.js` | 零依赖 ISO/IEC 18004 二维码编码器（Byte 模式，支持 Versions 1–24，ECC M） |
-| `supabase_setup.sql` | Supabase 建表、RLS 锁表与受限 RPC（`sync_load` / `sync_save` / `sync_ping`）初始化脚本 |
+| `supabase_setup.sql` | Supabase 建表、RLS 锁表与受限 RPC（`sync_load` / `sync_save` / `sync_ping` / `track_visit`）初始化脚本 |
 | `.github/workflows/supabase-keepalive.yml` | GitHub Actions 定时保活心跳任务（每 3 天调用一次 `sync_ping`） |
 
 ---
@@ -37,7 +39,7 @@
 进度码 `v2:...` 按每款稿图的**永久编号槽位**（如 `item_001` → 槽位 `0`，`item_291` → 槽位 `290`）做位压缩编码，不依赖 `items.js` 的数组顺序：
 
 1. **新增稿图**：
-   - 图片放入 `images/item_292.webp`，在 `items.js` 中可插入到任意分类/任意显示位置；
+   - 原图放入 `images/item_292.webp`，建议同时生成同名 320px 缩略图放入 `thumbs/item_292.webp`（例如 `cwebp -resize 320 0 -q 74 -m 6 -sharp_yuv images/item_292.webp -o thumbs/item_292.webp`；若暂未生成，前端也会自动回退加载原图），再在 `items.js` 中插入到任意分类/显示位置；
    - **必须**给新款分配新的递增纯数字 `id`（如 `item_292`、`item_293`…），**切勿**使用非纯数字 `id`（如 `item_291a`）或复用已删除过的 `id`；
    - 显示序号 `num` 建议保持纯数字字符串；「存打卡图」中各分类与色系的款数会自动根据 `items.js` 实时统计，无需手改按钮数量；
    - 页面已内置**高槽位无损保护**：即使老用户在旧缓存标签页拉取到含新款的云端进度，也不会截断抹掉新款数据，刷新后自动显示。
@@ -45,8 +47,8 @@
    - 修改 `title`（名称）、`shop`（店名）、`cat`（分类）、`color`（色系）、`note`（备注）、`num`（序号）或调整排列顺序时，**保留原有 `id` 不变**，所有用户的云端记录、历史链接和二维码均不会错位；
    - **切勿删除后又复用旧 `id`**；如需新增 `THEME_SECTIONS` 之外的新大分类，需同步在 `index.html` 的 `THEME_SECTIONS` 中注册。
 3. **刷新缓存**：
-   - 每次修改 `items.js` 后，请递增 `index.html` 中 `<script src="items.js?v=...">` 的版本号；
-   - 若原地覆盖替换了某张已有的 `.webp` 图片，请同时给该条目在 `items.js` 中的 `img` 路径加上版本号（如 `images/item_004.webp?v=2`）或更换文件名，避免微信与浏览器强缓存继续展示旧图。
+   - 每次修改 `items.js` 后，请递增 `index.html` 中 `<script src="items.js?v=...">` 和 `<head>` 内 `<link rel="preload" ... href="items.js?v=...">` 的版本号；
+   - 若原地覆盖替换了某张已有的 `.webp` 图片，请同步更新 `thumbs/` 中对应的缩略图，并给该条目在 `items.js` 中的 `img` 路径加上版本号（如 `images/item_004.webp?v=2`）或更换文件名，避免微信、浏览器与 Service Worker 缓存继续展示旧图。
 
 ---
 
@@ -56,7 +58,7 @@
 
 ### 1. 配置自己的 Supabase 免费版后台
 1. 打开 [Supabase](https://supabase.com/) 注册/登录，新建一个 **Free** 项目（地区推荐选 **Tokyo** 或 **Singapore**）。
-2. 进入左侧 **SQL Editor → New query**，完整粘贴仓库中的 `supabase_setup.sql` 并点击 **Run**（脚本幂等，已通过 RLS + `revoke all` 锁死表级直接读写，仅开放 3 个受限 RPC）。
+2. 进入左侧 **SQL Editor → New query**，完整粘贴仓库中的 `supabase_setup.sql` 并点击 **Run**（脚本幂等，已通过 RLS + `revoke all` 锁死表级直接读写，仅开放 4 个受限 RPC，含隐私友好的访客 PV/UV/独立 IP 哈希统计）。
 3. 进入 **Project Settings → API / Data API**，复制：
    - **Project URL**（形如 `https://xxxx.supabase.co`）
    - **Publishable key**（`sb_publishable_...`）或 legacy **anon public key**（`eyJ...`）
@@ -74,6 +76,10 @@ GitHub 公开仓库若连续 **60 天**无新提交，内置的定时 Actions �
 - **Request body**：`{}`
 - 点击 **TEST RUN** 确认返回 **`200 OK`** 后保存即可。（也可使用 Cloudflare Workers Cron Triggers 替代。）
 
-### 3. 定期备份与单用户恢复
-Supabase 免费版不含自动每日备份，建议定期在控制台 **Table Editor → `checklist_progress` → Export to CSV** 留底。
-- 若有用户反馈重名被覆盖，可在浏览器控制台通过 `ChagaoCloud.validatePassphrase("用户名").hash` 算出其 64 位 `code_hash`，从表中的 `prev_state_code` 字段或历史 CSV 备份里取出对应的 `v2:...` 进度码发给用户，在网页「保存进度 → 粘贴进度链接 / 口令恢复」即可一键还原。
+### 3. 查看访客统计与定期备份
+- **查看访客统计（PV / 独立访客 / 独立 IP）**：在 Supabase 控制台 **Table Editor** 中可直接查看（所有访客表均已锁死外部读写，且仅存 IP 的 SHA-256 哈希，不存明文 IP）：
+  - `site_daily_stats`：按北京时间每日汇总的浏览次数（`page_views`）、当日独立访客（`unique_visitors`）、当日独立 IP（`unique_ips`）与历史新增访客（`new_visitors`）；
+  - `site_visitors`：历史累计独立访客明细（总行数 = 累计独立访客数，可查看访问次数、来源渠道如微信/小红书/Safari、以及本机勾选款数）；
+  - `site_unique_ips`：历史累计独立 IP 哈希（总行数 = 累计独立 IP 数）。
+- **定期备份与单用户恢复**：Supabase 免费版不含自动每日备份，建议定期在控制台 **Table Editor → `checklist_progress` → Export to CSV** 留底。
+  - 若有用户反馈重名被覆盖，可在浏览器控制台通过 `ChagaoCloud.validatePassphrase("用户名").hash` 算出其 64 位 `code_hash`，从表中的 `prev_state_code` 字段或历史 CSV 备份里取出对应的 `v2:...` 进度码发给用户，在网页「保存进度 → 粘贴进度链接 / 口令恢复」即可一键还原。
