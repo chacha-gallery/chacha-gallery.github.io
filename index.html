@@ -944,9 +944,10 @@
     height: 40%;
     border-radius: 3px;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 5px;
+    gap: 3px;
     color: #FFFFFF;
     font-size: 16.5px;
     letter-spacing: 0.5px;
@@ -956,6 +957,29 @@
     transition: opacity 0.18s ease, transform 0.18s ease;
     user-select: none;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  }
+
+  .status-overlay .ov-main {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+
+  .status-overlay .ov-qty {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.42);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    font-size: 0.72em;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: 0.4px;
+    font-variant-numeric: tabular-nums;
   }
 
   .status-overlay svg { width: 15px; height: 15px; flex-shrink: 0; }
@@ -970,6 +994,151 @@
   .card[data-status="owned"] .status-overlay { background: var(--owned-overlay); }
   .card[data-status="buying"] .status-overlay { background: var(--buying-overlay); }
   .card[data-status="wishlist"] .status-overlay { background: var(--wishlist-overlay); }
+
+  /* Frosted Floating Owned Quantity Stepper on Card */
+  .qty-stepper {
+    position: absolute;
+    left: 50%;
+    bottom: 7px;
+    transform: translateX(-50%);
+    z-index: 3;
+    display: none;
+    align-items: center;
+    gap: 1px;
+    padding: 1.5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid #B0D0C1;
+    box-shadow: 0 2px 8px rgba(36, 79, 67, 0.18);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    cursor: default;
+  }
+  .card[data-status="owned"] .qty-stepper { display: inline-flex; }
+  .qty-stepper[data-multi="1"] {
+    background: rgba(235, 245, 240, 0.97);
+    border-color: var(--owned-accent);
+  }
+  .qty-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--owned-accent);
+    width: 21px;
+    height: 21px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: background 0.12s ease, opacity 0.12s ease;
+    user-select: none;
+  }
+  .qty-btn:hover:not(:disabled) { background: rgba(36, 79, 67, 0.12); }
+  .qty-btn:active:not(:disabled) { transform: scale(0.92); }
+  .qty-btn:disabled { opacity: 0.34; cursor: default; }
+  .qty-val {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--owned-accent);
+    font-size: 11.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    padding: 0 5px;
+    min-width: 28px;
+    height: 21px;
+    line-height: 21px;
+    text-align: center;
+    cursor: text;
+    border-radius: 6px;
+    font-family: inherit;
+    transition: background 0.12s ease;
+  }
+  .qty-val:hover { background: rgba(36, 79, 67, 0.08); }
+  .qty-inline-input {
+    width: 38px;
+    height: 21px;
+    border: 1px solid var(--owned-accent);
+    border-radius: 999px;
+    background: #FFFFFF;
+    color: var(--owned-accent);
+    font-size: 11.5px;
+    font-weight: 700;
+    text-align: center;
+    outline: none;
+    padding: 0 2px;
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+    -moz-appearance: textfield;
+  }
+  .qty-inline-input::-webkit-outer-spin-button,
+  .qty-inline-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+  /* Lightbox Modal Quantity Bar */
+  .modal-qty-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 14px;
+    background: #F2F8F5;
+    border-top: 1px solid #D4E6DD;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  .modal-card[data-status="owned"] .modal-qty-bar { display: flex; }
+  .modal-qty-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--owned-accent);
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .modal-qty-label small {
+    font-size: 11px;
+    font-weight: 400;
+    color: #5E7D72;
+  }
+  .modal-qty-ctrl {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #FFFFFF;
+    border: 1px solid #B6D4C6;
+    border-radius: 999px;
+    padding: 2px;
+  }
+  .modal-qty-ctrl .qty-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 16px;
+  }
+  .modal-qty-input {
+    width: 52px;
+    height: 28px;
+    border: none;
+    background: transparent;
+    color: var(--owned-accent);
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    outline: none;
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+    -moz-appearance: textfield;
+  }
+  .modal-qty-input::-webkit-outer-spin-button,
+  .modal-qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .modal-qty-input:focus {
+    background: #EBF5F0;
+    border-radius: 6px;
+  }
 
   /* 1x3 Pastel Status Pill Buttons */
   .card-footer {
@@ -1019,8 +1188,13 @@
   body[data-density="tiny"] .card-num { font-size: 9.5px; padding: 1px 4px; min-width: 18px; }
   body[data-density="tiny"] .card-title { font-size: 10.5px; -webkit-line-clamp: 1; }
   body[data-density="tiny"] .card-art { padding: 3px 3px 2px; }
-  body[data-density="tiny"] .status-overlay { height: 38%; font-size: 13.5px; gap: 3.5px; }
+  body[data-density="tiny"] .status-overlay { height: 38%; font-size: 13.5px; gap: 2px; }
+  body[data-density="tiny"] .status-overlay .ov-main { gap: 3.5px; }
   body[data-density="tiny"] .status-overlay svg { width: 12.5px; height: 12.5px; }
+  body[data-density="tiny"] .qty-stepper { bottom: 4px; padding: 1px 4px; }
+  body[data-density="tiny"] .qty-stepper .qty-btn { display: none; }
+  body[data-density="tiny"] .qty-val { font-size: 10px; min-width: 22px; height: 17px; line-height: 17px; padding: 0 3px; }
+  body[data-density="tiny"] .qty-inline-input { width: 32px; height: 17px; font-size: 10px; }
   body[data-density="tiny"] .card-footer { padding: 3.5px; gap: 3px; }
   body[data-density="tiny"] .pill-btn { font-size: 9.5px; padding: 3.5px 1px; border-radius: 5px; }
   body[data-density="tiny"] .card-footer .pill-btn .box { display: none; }
@@ -1030,8 +1204,13 @@
   body[data-density="comfort"] .card-num { font-size: 11.5px; padding: 1.5px 6px; min-width: 26px; }
   body[data-density="comfort"] .card-title { font-size: 12.5px; }
   body[data-density="comfort"] .card-art { padding: 7px 7px 5px; }
-  body[data-density="comfort"] .status-overlay { height: 44%; font-size: 21px; gap: 7px; }
+  body[data-density="comfort"] .status-overlay { height: 44%; font-size: 21px; gap: 5px; }
+  body[data-density="comfort"] .status-overlay .ov-main { gap: 7px; }
   body[data-density="comfort"] .status-overlay svg { width: 19px; height: 19px; }
+  body[data-density="comfort"] .qty-stepper { bottom: 9px; padding: 2px; gap: 2px; }
+  body[data-density="comfort"] .qty-btn { width: 25px; height: 25px; font-size: 15.5px; }
+  body[data-density="comfort"] .qty-val { font-size: 13px; min-width: 34px; height: 25px; line-height: 25px; }
+  body[data-density="comfort"] .qty-inline-input { width: 44px; height: 25px; font-size: 13px; }
   body[data-density="comfort"] .card-footer { padding: 6px; gap: 5px; }
   body[data-density="comfort"] .pill-btn { font-size: 12px; padding: 5px 4px; gap: 4.5px; }
   body[data-density="comfort"] .pill-btn .box { width: 12.5px; height: 12.5px; }
@@ -1043,8 +1222,13 @@
     .card-title { font-size: 10.5px; -webkit-line-clamp: 1; }
     .card-art { padding: 4px 4px 3px; }
     .card-note { font-size: 9.5px; padding: 1.5px 4px; }
-    .status-overlay { height: 38%; font-size: 12.5px; gap: 3px; }
+    .status-overlay { height: 38%; font-size: 12.5px; gap: 2px; }
+    .status-overlay .ov-main { gap: 3px; }
     .status-overlay svg { width: 12px; height: 12px; }
+    .qty-stepper { bottom: 5px; padding: 1px; gap: 0; }
+    .qty-btn { width: 19px; height: 19px; font-size: 13px; }
+    .qty-val { font-size: 10.5px; min-width: 24px; height: 19px; line-height: 19px; padding: 0 3px; }
+    .qty-inline-input { width: 34px; height: 19px; font-size: 10.5px; }
     .card-footer { padding: 3.5px 3px; gap: 2.5px; }
     .pill-btn { font-size: 9.5px; padding: 4px 1px; gap: 1.5px; border-radius: 5px; }
     .card-footer .pill-btn .box { display: none; }
@@ -1052,15 +1236,22 @@
     body[data-density="tiny"] .card-hdr { padding: 2.5px 3px; min-height: 22px; gap: 2px; }
     body[data-density="tiny"] .card-num { font-size: 8.5px; padding: 0.5px 3px; min-width: 15px; }
     body[data-density="tiny"] .card-title { font-size: 9.5px; }
-    body[data-density="tiny"] .status-overlay { height: 36%; font-size: 10.5px; gap: 2px; }
+    body[data-density="tiny"] .status-overlay { height: 36%; font-size: 10.5px; gap: 1.5px; }
+    body[data-density="tiny"] .status-overlay .ov-main { gap: 2px; }
     body[data-density="tiny"] .status-overlay svg { width: 10px; height: 10px; }
+    body[data-density="tiny"] .qty-stepper { bottom: 3px; padding: 0.5px 3px; }
+    body[data-density="tiny"] .qty-val { font-size: 9.5px; min-width: 18px; height: 16px; line-height: 16px; padding: 0 2px; }
     body[data-density="tiny"] .card-footer { padding: 2.5px 2px; gap: 2px; }
     body[data-density="tiny"] .pill-btn { font-size: 8.5px; letter-spacing: -0.3px; padding: 3px 0; border-radius: 4px; }
 
     body[data-density="comfort"] .card-hdr { padding: 5px 6px; min-height: 31px; }
     body[data-density="comfort"] .card-title { font-size: 11.5px; -webkit-line-clamp: 2; }
-    body[data-density="comfort"] .status-overlay { height: 42%; font-size: 17px; gap: 5px; }
+    body[data-density="comfort"] .status-overlay { height: 42%; font-size: 17px; gap: 3px; }
+    body[data-density="comfort"] .status-overlay .ov-main { gap: 5px; }
     body[data-density="comfort"] .status-overlay svg { width: 16px; height: 16px; }
+    body[data-density="comfort"] .qty-stepper { bottom: 7px; padding: 1.5px; gap: 1px; }
+    body[data-density="comfort"] .qty-btn { width: 23px; height: 23px; font-size: 14.5px; }
+    body[data-density="comfort"] .qty-val { font-size: 12px; min-width: 30px; height: 23px; line-height: 23px; }
     body[data-density="comfort"] .card-footer { padding: 5px; gap: 4px; }
     body[data-density="comfort"] .pill-btn { font-size: 10.5px; padding: 4.5px 2px; gap: 3px; }
     body[data-density="comfort"] .card-footer .pill-btn .box { display: inline-flex; width: 11px; height: 11px; }
@@ -1245,7 +1436,7 @@
     @page { size: A4 portrait; margin: 7mm 9mm; }
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     body { background: #FFFFFF !important; }
-    .topbar, .env-banner, .share-banner, .backup-tip-bar, .modal-backdrop, .toast, .empty { display: none !important; }
+    .topbar, .env-banner, .share-banner, .backup-tip-bar, .modal-backdrop, .toast, .empty, .qty-stepper { display: none !important; }
     .container { max-width: none !important; padding: 0 !important; margin: 0 !important; }
     .section-block { margin: 0 !important; padding: 0 !important; border: none !important; break-before: page; page-break-before: always; }
     .section-block:first-of-type { break-before: auto; page-break-before: auto; }
@@ -1359,6 +1550,14 @@
       <img id="modalImg" src="" alt="">
       <div class="card-note" id="modalNote" style="display:none"></div>
       <div class="status-overlay" id="modalOverlay"></div>
+    </div>
+    <div class="modal-qty-bar" id="modalQtyBar">
+      <span class="modal-qty-label">拥有数量 <small>可点数字直接输入</small></span>
+      <div class="modal-qty-ctrl">
+        <button type="button" class="qty-btn" id="modalQtyMinus" aria-label="减少拥有数量">−</button>
+        <input type="number" class="modal-qty-input" id="modalQtyInput" min="1" max="999" inputmode="numeric" value="1" aria-label="拥有数量">
+        <button type="button" class="qty-btn" id="modalQtyPlus" aria-label="增加拥有数量">+</button>
+      </div>
     </div>
     <div class="modal-footer" id="modalFooter"></div>
   </div>
@@ -1516,6 +1715,7 @@ const COLOR_SECTIONS = [
 ];
 
 const STORAGE_KEY = "chagao_checklist_status_v3";
+const QTY_KEY = "chagao_checklist_qty_v1";
 const META_KEY = "chagao_checklist_meta_v1";
 const OWN_CODE_KEY = "chagao_checklist_own_code_v2";
 const LAST_BACKUP_CODE_KEY = "chagao_checklist_last_backup_v2";
@@ -1578,14 +1778,18 @@ let MAX_SLOT = -1;
 })();
 
 let state = {};
+let ownedQty = {};
 let preservedUnknownSlots = {};
+let preservedUnknownQtys = {};
 let localUpdatedAt = 0;
 let localHistoryCodes = [];
 let isViewingShared = false;
 let sharedModeKind = ""; // "conflict" | "empty_local" | "older_link_kept" | ""
 let sharedLinkIsNewer = false;
 let pendingSharedState = null;
+let pendingSharedQtys = null;
 let pendingSharedUnknownSlots = null;
+let pendingSharedUnknownQtys = null;
 let pendingSharedCount = 0;
 let localCountAtLoad = 0;
 let userHasInteracted = false;
@@ -1641,6 +1845,44 @@ function sanitizeUnknownSlots(rawMap) {
     }
   }
   return out;
+}
+
+function clampQty(n) {
+  const v = Math.floor(Number(n));
+  if (!Number.isFinite(v) || v < 1) return 1;
+  return Math.min(999, v);
+}
+
+function sanitizeQtys(rawQtys, cleanState) {
+  const out = {};
+  if (!rawQtys || typeof rawQtys !== "object") return out;
+  for (const [id, v] of Object.entries(rawQtys)) {
+    if (cleanState[id] !== "owned") continue;
+    const q = Math.floor(Number(v));
+    if (Number.isFinite(q) && q >= 2 && q <= 999) out[id] = q;
+  }
+  return out;
+}
+
+function sanitizeUnknownQtys(rawMap, unknownSlots) {
+  const out = {};
+  if (!rawMap || typeof rawMap !== "object" || !unknownSlots) return out;
+  for (const [k, v] of Object.entries(rawMap)) {
+    const slot = Number(k);
+    const q = Math.floor(Number(v));
+    if (Number.isInteger(slot) && unknownSlots[slot] === 1 && Number.isFinite(q) && q >= 2 && q <= 999) {
+      out[slot] = q;
+    }
+  }
+  return out;
+}
+
+function getOwnedQty(id, stObj, qtyObj) {
+  const stMap = stObj || state;
+  if (stMap[id] !== "owned") return 0;
+  const qMap = qtyObj !== undefined ? qtyObj : (stMap === state ? ownedQty : {});
+  const q = qMap ? Number(qMap[id]) : 1;
+  return (Number.isFinite(q) && q >= 2 && q <= 999) ? Math.floor(q) : 1;
 }
 
 function hasHigherUnknownSlots(unknownMap) {
@@ -1767,6 +2009,7 @@ function loadLocalMeta() {
   let updatedAt = 0;
   let historyCodes = [];
   let rawPreservedSlots = null;
+  let rawPreservedQtys = null;
   try {
     const raw = localStorage.getItem(META_KEY);
     if (raw) {
@@ -1779,6 +2022,9 @@ function loadLocalMeta() {
         if (parsed.preservedSlots && typeof parsed.preservedSlots === "object") {
           rawPreservedSlots = parsed.preservedSlots;
         }
+        if (parsed.preservedQtys && typeof parsed.preservedQtys === "object") {
+          rawPreservedQtys = parsed.preservedQtys;
+        }
       }
     }
   } catch (e) {}
@@ -1788,12 +2034,14 @@ function loadLocalMeta() {
       historyCodes.push(own);
     }
   } catch (e) {}
-  return { updatedAt, historyCodes, rawPreservedSlots };
+  return { updatedAt, historyCodes, rawPreservedSlots, rawPreservedQtys };
 }
 
 function loadLocalBundle() {
   let out = {};
+  let qtys = {};
   let unknownSlots = {};
+  let unknownQtys = {};
   let promoted = false;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -1801,15 +2049,27 @@ function loadLocalBundle() {
       out = sanitizeState(JSON.parse(raw));
     }
   } catch (e) {}
+  try {
+    const rawQ = localStorage.getItem(QTY_KEY);
+    if (rawQ) {
+      qtys = sanitizeQtys(JSON.parse(rawQ), out);
+    }
+  } catch (e) {}
 
-  let rawPreserved = loadLocalMeta().rawPreservedSlots;
+  const meta = loadLocalMeta();
+  let rawPreserved = meta.rawPreservedSlots;
+  let rawPreservedQ = meta.rawPreservedQtys;
   if (!rawPreserved) {
     try {
       const own = localStorage.getItem(OWN_CODE_KEY);
       if (own && own.startsWith("v2:")) {
         const decOwn = decodeStateCodeDetailed(own);
-        if (decOwn && Object.keys(decOwn.unknownSlots).length > 0) {
-          rawPreserved = decOwn.unknownSlots;
+        if (decOwn) {
+          if (Object.keys(decOwn.unknownSlots).length > 0) rawPreserved = decOwn.unknownSlots;
+          if (Object.keys(decOwn.unknownQtys).length > 0) rawPreservedQ = decOwn.unknownQtys;
+          if (Object.keys(qtys).length === 0 && Object.keys(decOwn.qtys).length > 0) {
+            qtys = sanitizeQtys(decOwn.qtys, out);
+          }
         }
       }
     } catch (e) {}
@@ -1821,13 +2081,20 @@ function loadLocalBundle() {
       const code = Number(v);
       if (!Number.isInteger(slot) || slot < 0 || slot > 10000 || code < 1 || code > 3) continue;
       const id = ITEM_ID_BY_SLOT.get(slot);
+      const rawSlotQty = rawPreservedQ && rawPreservedQ[k] !== undefined ? Math.floor(Number(rawPreservedQ[k])) : 1;
       if (id) {
         if (!out[id]) {
           out[id] = CODE_TO_STATUS[code];
+          if (code === 1 && Number.isFinite(rawSlotQty) && rawSlotQty >= 2 && rawSlotQty <= 999) {
+            qtys[id] = rawSlotQty;
+          }
           promoted = true;
         }
       } else {
         unknownSlots[slot] = code;
+        if (code === 1 && Number.isFinite(rawSlotQty) && rawSlotQty >= 2 && rawSlotQty <= 999) {
+          unknownQtys[slot] = rawSlotQty;
+        }
       }
     }
   }
@@ -1838,15 +2105,18 @@ function loadLocalBundle() {
       const decoded = decodeStateCodeDetailed(cookieVal);
       if (decoded && (Object.keys(decoded.state).length > 0 || Object.keys(decoded.unknownSlots).length > 0)) {
         out = decoded.state;
+        qtys = decoded.qtys;
         unknownSlots = decoded.unknownSlots;
+        unknownQtys = decoded.unknownQtys;
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(out));
-          localStorage.setItem(OWN_CODE_KEY, encodeStateCode(out, unknownSlots));
+          localStorage.setItem(QTY_KEY, JSON.stringify(qtys));
+          localStorage.setItem(OWN_CODE_KEY, encodeStateCode(out, unknownSlots, qtys, unknownQtys));
         } catch (e) {}
       }
     }
   }
-  return { state: out, unknownSlots, promoted };
+  return { state: out, qtys, unknownSlots, unknownQtys, promoted };
 }
 
 function loadLocalState() {
@@ -1856,10 +2126,16 @@ function loadLocalState() {
 function saveLocalState(obj, opts) {
   const options = opts || {};
   const clean = sanitizeState(obj);
+  const cleanQty = options.qtys !== undefined
+    ? sanitizeQtys(options.qtys, clean)
+    : (obj === state ? sanitizeQtys(ownedQty, clean) : {});
   const unk = options.unknownSlots !== undefined
     ? sanitizeUnknownSlots(options.unknownSlots)
     : (obj === state ? sanitizeUnknownSlots(preservedUnknownSlots) : {});
-  const code = encodeStateCode(clean, unk);
+  const unkQ = options.unknownQtys !== undefined
+    ? sanitizeUnknownQtys(options.unknownQtys, unk)
+    : (obj === state ? sanitizeUnknownQtys(preservedUnknownQtys, unk) : {});
+  const code = encodeStateCode(clean, unk, cleanQty, unkQ);
   const totalMarked = Object.keys(clean).length + Object.keys(unk).length;
   const now = options.updatedAt || Date.now();
   localUpdatedAt = now;
@@ -1870,11 +2146,13 @@ function saveLocalState(obj, opts) {
   }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
+    localStorage.setItem(QTY_KEY, JSON.stringify(cleanQty));
     localStorage.setItem(OWN_CODE_KEY, code);
     localStorage.setItem(META_KEY, JSON.stringify({
       updatedAt: localUpdatedAt,
       historyCodes: localHistoryCodes,
-      preservedSlots: unk
+      preservedSlots: unk,
+      preservedQtys: unkQ
     }));
   } catch (e) {}
   writeCookie(COOKIE_NAME, totalMarked > 0 ? code : "");
@@ -2224,10 +2502,12 @@ async function syncWithCloud(manual, options) {
         const decoded = decodeStateCodeDetailed(res.state_code);
         if (decoded) {
           state = decoded.state;
+          ownedQty = decoded.qtys;
           preservedUnknownSlots = decoded.unknownSlots;
-          saveLocalState(state, { unknownSlots: preservedUnknownSlots });
+          preservedUnknownQtys = decoded.unknownQtys;
+          saveLocalState(state, { unknownSlots: preservedUnknownSlots, qtys: ownedQty, unknownQtys: preservedUnknownQtys });
           syncUrlHash();
-          const syncedCode = encodeStateCode(state, preservedUnknownSlots);
+          const syncedCode = encodeStateCode(state, preservedUnknownSlots, ownedQty, preservedUnknownQtys);
           persistCloudBind({
             ...cloudBind,
             rev: res.rev,
@@ -2438,10 +2718,60 @@ function updateBackupIndicators() {
   if (tipBar) tipBar.classList.toggle("show", shouldShow);
 }
 
-function encodeStateCode(stObj, unknownSlots) {
+function writeVarint(arr, val) {
+  let n = Math.max(0, Math.floor(val));
+  while (n >= 0x80) {
+    arr.push((n & 0x7f) | 0x80);
+    n = Math.floor(n / 128);
+  }
+  arr.push(n & 0x7f);
+}
+
+function readVarint(bytes, posObj) {
+  let val = 0, shift = 1;
+  for (let i = 0; i < 5; i++) {
+    if (posObj.i >= bytes.length) return -1;
+    const b = bytes[posObj.i++];
+    val += (b & 0x7f) * shift;
+    if ((b & 0x80) === 0) return val;
+    shift *= 128;
+  }
+  return -1;
+}
+
+function bytesToBase64Url(bytes, endLen) {
+  const len = endLen !== undefined ? endLen : bytes.length;
+  let bin = "";
+  for (let i = 0; i < len; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function base64UrlToBytes(b64url) {
+  if (!/^[A-Za-z0-9_-]*$/.test(b64url)) return null;
+  let b64 = b64url.replace(/-/g, "+").replace(/_/g, "/");
+  while (b64.length % 4) b64 += "=";
+  let bin = "";
+  try {
+    bin = atob(b64);
+  } catch (e) {
+    return null;
+  }
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function encodeStateCode(stObj, unknownSlots, qtyObj, unknownQtys) {
   const unk = unknownSlots !== undefined
     ? sanitizeUnknownSlots(unknownSlots)
     : (stObj === state ? preservedUnknownSlots : {});
+  const qMap = qtyObj !== undefined
+    ? sanitizeQtys(qtyObj, stObj || {})
+    : (stObj === state ? sanitizeQtys(ownedQty, stObj || {}) : {});
+  const unkQ = unknownQtys !== undefined
+    ? sanitizeUnknownQtys(unknownQtys, unk)
+    : (stObj === state ? sanitizeUnknownQtys(preservedUnknownQtys, unk) : {});
+
   let maxSlot = MAX_SLOT;
   for (const k of Object.keys(unk)) {
     const s = Number(k);
@@ -2465,10 +2795,38 @@ function encodeStateCode(stObj, unknownSlots) {
   }
   let end = bytes.length;
   while (end > 0 && bytes[end - 1] === 0) end--;
-  let bin = "";
-  for (let i = 0; i < end; i++) bin += String.fromCharCode(bytes[i]);
-  const b64 = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  return "v2:" + b64;
+
+  // Collect owned items with quantity >= 2 (default 1 omits extension for 100% classic v2 compatibility)
+  const qtyEntries = [];
+  for (const [id, q] of Object.entries(qMap)) {
+    const slot = ITEM_SLOT_BY_ID.get(id);
+    if (slot !== undefined && q >= 2 && q <= 999) qtyEntries.push([slot, q]);
+  }
+  for (const [k, q] of Object.entries(unkQ)) {
+    const slot = Number(k);
+    if (Number.isInteger(slot) && q >= 2 && q <= 999) qtyEntries.push([slot, q]);
+  }
+
+  if (qtyEntries.length === 0) {
+    return "v2:" + bytesToBase64Url(bytes, end);
+  }
+
+  qtyEntries.sort((a, b) => a[0] - b[0]);
+  const container = [0x01];
+  writeVarint(container, end);
+  for (let i = 0; i < end; i++) container.push(bytes[i]);
+  writeVarint(container, qtyEntries.length);
+  let prevSlot = 0;
+  for (const [slot, q] of qtyEntries) {
+    writeVarint(container, slot - prevSlot);
+    prevSlot = slot;
+    writeVarint(container, q - 2);
+  }
+  // Pad container to a multiple of 3 bytes so base64url length % 4 === 0,
+  // making ("Q" + b64).length % 4 === 1 (mathematically disjoint from any classic base64url v2 payload,
+  // while remaining 100% valid under Supabase's ^v2:[A-Za-z0-9_-]*$ check constraint).
+  while (container.length % 3 !== 0) container.push(0);
+  return "v2:Q" + bytesToBase64Url(new Uint8Array(container));
 }
 
 function decodeStateCodeDetailed(input) {
@@ -2479,34 +2837,62 @@ function decodeStateCodeDetailed(input) {
   if (!token.startsWith("v2:")) return null;
   const b64url = token.slice(3);
   if (!/^[A-Za-z0-9_-]*$/.test(b64url)) return null;
-  let b64 = b64url.replace(/-/g, "+").replace(/_/g, "/");
-  while (b64.length % 4) b64 += "=";
-  let bin = "";
-  try {
-    bin = atob(b64);
-  } catch (e) {
-    return null;
+
+  let statusBytes = null;
+  const rawQtyBySlot = new Map();
+
+  if (b64url.length % 4 === 1 && b64url.startsWith("Q")) {
+    const container = base64UrlToBytes(b64url.slice(1));
+    if (!container || container.length < 3 || container[0] !== 0x01) return null;
+    const pos = { i: 1 };
+    const statusLen = readVarint(container, pos);
+    if (statusLen < 0 || pos.i + statusLen > container.length) return null;
+    statusBytes = container.subarray(pos.i, pos.i + statusLen);
+    pos.i += statusLen;
+    const qtyCount = readVarint(container, pos);
+    if (qtyCount < 0 || qtyCount > 10000) return null;
+    let curSlot = 0;
+    for (let k = 0; k < qtyCount; k++) {
+      const delta = readVarint(container, pos);
+      const qMinus2 = readVarint(container, pos);
+      if (delta < 0 || qMinus2 < 0) return null;
+      curSlot += delta;
+      const q = qMinus2 + 2;
+      if (curSlot <= 10000 && q >= 2 && q <= 999) {
+        rawQtyBySlot.set(curSlot, q);
+      }
+    }
+  } else {
+    statusBytes = base64UrlToBytes(b64url);
+    if (!statusBytes) return null;
   }
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+
   const out = {};
+  const qtys = {};
   const unknownSlots = {};
+  const unknownQtys = {};
   let hasHigherSlots = false;
-  const totalSlots = bytes.length * 4;
+  const totalSlots = statusBytes.length * 4;
   for (let slot = 0; slot < totalSlots; slot++) {
     const bitPos = slot * 2;
     const idx = bitPos >> 3;
-    const code = idx < bytes.length ? ((bytes[idx] >> (bitPos & 7)) & 3) : 0;
+    const code = idx < statusBytes.length ? ((statusBytes[idx] >> (bitPos & 7)) & 3) : 0;
     if (code < 1 || code > 3) continue;
     const id = ITEM_ID_BY_SLOT.get(slot);
     if (id) {
       out[id] = CODE_TO_STATUS[code];
+      if (code === 1 && rawQtyBySlot.has(slot)) {
+        qtys[id] = rawQtyBySlot.get(slot);
+      }
     } else {
       unknownSlots[slot] = code;
+      if (code === 1 && rawQtyBySlot.has(slot)) {
+        unknownQtys[slot] = rawQtyBySlot.get(slot);
+      }
       if (slot > MAX_SLOT) hasHigherSlots = true;
     }
   }
-  return { state: out, unknownSlots, hasHigherSlots };
+  return { state: out, qtys, unknownSlots, unknownQtys, hasHigherSlots };
 }
 
 function decodeStateCode(input) {
@@ -2533,12 +2919,19 @@ function loadInitialState() {
 
   const localBundle = loadLocalBundle();
   const localState = localBundle.state;
+  const localQtys = localBundle.qtys;
   const localUnknown = localBundle.unknownSlots;
+  const localUnknownQtys = localBundle.unknownQtys;
   if (localBundle.promoted) {
-    saveLocalState(localState, { updatedAt: localUpdatedAt || Date.now(), unknownSlots: localUnknown });
+    saveLocalState(localState, {
+      updatedAt: localUpdatedAt || Date.now(),
+      unknownSlots: localUnknown,
+      qtys: localQtys,
+      unknownQtys: localUnknownQtys
+    });
   }
   const localCount = getTotalMarkedCount(localState, localUnknown);
-  const localCode = encodeStateCode(localState, localUnknown);
+  const localCode = encodeStateCode(localState, localUnknown, localQtys, localUnknownQtys);
   localCountAtLoad = localCount;
 
   const hash = window.location.hash || "";
@@ -2546,12 +2939,14 @@ function loadInitialState() {
     const shared = decodeStateCodeDetailed(hash);
     if (shared !== null) {
       const sharedCount = getTotalMarkedCount(shared.state, shared.unknownSlots);
-      const sharedCode = encodeStateCode(shared.state, shared.unknownSlots);
+      const sharedCode = encodeStateCode(shared.state, shared.unknownSlots, shared.qtys, shared.unknownQtys);
       const linkTs = extractLinkTimestamp(hash);
       if (shared.hasHigherSlots) notifyStaleCatalogOnce();
       if (sharedCode === localCode) {
         state = localState;
+        ownedQty = localQtys;
         preservedUnknownSlots = localUnknown;
+        preservedUnknownQtys = localUnknownQtys;
         isViewingShared = false;
         sharedModeKind = "";
         syncUrlHash();
@@ -2561,7 +2956,9 @@ function loadInitialState() {
       if (sharedCount > 0) {
         if (localCount === 0) {
           state = shared.state;
+          ownedQty = shared.qtys;
           preservedUnknownSlots = shared.unknownSlots;
+          preservedUnknownQtys = shared.unknownQtys;
           isViewingShared = true;
           sharedModeKind = isCloudBound() ? "conflict" : "empty_local";
           sharedLinkIsNewer = false;
@@ -2574,18 +2971,24 @@ function loadInitialState() {
         const isOlderByTime = linkTs > 0 && localUpdatedAt > 0 && (localUpdatedAt - linkTs > 60000);
         if (isOwnOlder || isOlderByTime) {
           state = localState;
+          ownedQty = localQtys;
           preservedUnknownSlots = localUnknown;
+          preservedUnknownQtys = localUnknownQtys;
           isViewingShared = false;
           sharedModeKind = "older_link_kept";
           pendingSharedState = shared.state;
+          pendingSharedQtys = shared.qtys;
           pendingSharedUnknownSlots = shared.unknownSlots;
+          pendingSharedUnknownQtys = shared.unknownQtys;
           pendingSharedCount = sharedCount;
           syncUrlHash();
           updateShareBanner();
           return;
         }
         state = shared.state;
+        ownedQty = shared.qtys;
         preservedUnknownSlots = shared.unknownSlots;
+        preservedUnknownQtys = shared.unknownQtys;
         isViewingShared = true;
         sharedModeKind = "conflict";
         sharedLinkIsNewer = linkTs > 0 && localUpdatedAt > 0 && (linkTs - localUpdatedAt > 60000);
@@ -2595,7 +2998,9 @@ function loadInitialState() {
     }
   }
   state = localState;
+  ownedQty = localQtys;
   preservedUnknownSlots = localUnknown;
+  preservedUnknownQtys = localUnknownQtys;
   if (hasHigherUnknownSlots(preservedUnknownSlots)) notifyStaleCatalogOnce();
   isViewingShared = false;
   sharedModeKind = "";
@@ -2623,10 +3028,17 @@ async function tryRestoreFromIndexedDB() {
       const decoded = decodeStateCodeDetailed(rec.code);
       if (decoded && getTotalMarkedCount(decoded.state, decoded.unknownSlots) > 0) {
         state = decoded.state;
+        ownedQty = decoded.qtys;
         preservedUnknownSlots = decoded.unknownSlots;
+        preservedUnknownQtys = decoded.unknownQtys;
         if (typeof rec.updatedAt === "number" && rec.updatedAt > 0) localUpdatedAt = rec.updatedAt;
         if (Array.isArray(rec.historyCodes)) localHistoryCodes = rec.historyCodes.slice(-25);
-        saveLocalState(state, { updatedAt: localUpdatedAt || Date.now(), unknownSlots: preservedUnknownSlots });
+        saveLocalState(state, {
+          updatedAt: localUpdatedAt || Date.now(),
+          unknownSlots: preservedUnknownSlots,
+          qtys: ownedQty,
+          unknownQtys: preservedUnknownQtys
+        });
         syncUrlHash();
         syncAllCardViews();
         updateBackupIndicators();
@@ -2663,51 +3075,65 @@ function updateShareBanner() {
     banner.classList.remove("show");
     return;
   }
-  let owned = 0, buying = 0, wishlist = 0, totalMarked = 0;
+  let owned = 0, ownedCopies = 0, buying = 0, wishlist = 0, totalMarked = 0;
   for (const it of ITEMS) {
     const st = state[it.id];
     if (st) totalMarked++;
-    if (st === "owned") owned++;
+    if (st === "owned") {
+      owned++;
+      ownedCopies += getOwnedQty(it.id);
+    }
     if (st === "buying") buying++;
     if (st === "wishlist") wishlist++;
   }
-  for (const code of Object.values(preservedUnknownSlots)) {
+  for (const [slotStr, code] of Object.entries(preservedUnknownSlots)) {
     if (code >= 1 && code <= 3) totalMarked++;
-    if (code === 1) owned++;
+    if (code === 1) {
+      owned++;
+      const q = Number(preservedUnknownQtys[slotStr]);
+      ownedCopies += (Number.isFinite(q) && q >= 2) ? q : 1;
+    }
     if (code === 2) buying++;
     if (code === 3) wishlist++;
   }
+  const ownedDesc = ownedCopies > owned ? `已拥有 ${owned} 款(共${ownedCopies}份)` : `已拥有 ${owned}`;
   if (sharedModeKind === "empty_local") {
     document.getElementById("shareBannerText").textContent =
-      `已从链接加载进度（已标 ${totalMarked} 款：已拥有 ${owned}、在途中 ${buying}、待购买 ${wishlist}）。直接勾选会自动保存到本机；如是好友分享的请点右侧新建空白表`;
+      `已从链接加载进度（已标 ${totalMarked} 款：${ownedDesc}、在途中 ${buying}、待购买 ${wishlist}）。直接勾选会自动保存到本机；如是好友分享的请点右侧新建空白表`;
     adoptBtn.textContent = "这是我的，保存到本机";
     exitBtn.textContent = "这是好友的，新建空白表";
   } else if (localCountAtLoad === 0 && isCloudBound()) {
     document.getElementById("shareBannerText").textContent =
-      `正在预览链接中的进度（已标 ${totalMarked} 款：已拥有 ${owned}、在途中 ${buying}、待购买 ${wishlist}）。你已绑定云端用户名「${cloudBind.masked}」，为防误覆盖，当前仅预览不会自动同步`;
+      `正在预览链接中的进度（已标 ${totalMarked} 款：${ownedDesc}、在途中 ${buying}、待购买 ${wishlist}）。你已绑定云端用户名「${cloudBind.masked}」，为防误覆盖，当前仅预览不会自动同步`;
     adoptBtn.textContent = "用此链接覆盖我的云端进度";
     exitBtn.textContent = "切回我的云端清单";
   } else {
     const newerHint = sharedLinkIsNewer ? "（此链接比本机更新）" : "";
     document.getElementById("shareBannerText").textContent =
-      `正在预览链接中的进度${newerHint}（已标 ${totalMarked} 款：已拥有 ${owned}、在途中 ${buying}、待购买 ${wishlist}），你本机原有的 ${localCountAtLoad} 款记录未被覆盖`;
+      `正在预览链接中的进度${newerHint}（已标 ${totalMarked} 款：${ownedDesc}、在途中 ${buying}、待购买 ${wishlist}），你本机原有的 ${localCountAtLoad} 款记录未被覆盖`;
     adoptBtn.textContent = sharedLinkIsNewer ? "同步此新进度到本机" : "用此链接覆盖我的进度";
     exitBtn.textContent = `切回我的清单（${localCountAtLoad}款）`;
   }
   banner.classList.add("show");
 }
 
-function saveUndoSnapshot(prevState, label, prevUnknown) {
+function saveUndoSnapshot(prevState, label, prevUnknown, prevQtys, prevUnknownQtys) {
   const clean = sanitizeState(prevState);
   const unk = prevUnknown !== undefined
     ? sanitizeUnknownSlots(prevUnknown)
     : (prevState === state ? sanitizeUnknownSlots(preservedUnknownSlots) : {});
+  const qMap = prevQtys !== undefined
+    ? sanitizeQtys(prevQtys, clean)
+    : (prevState === state ? sanitizeQtys(ownedQty, clean) : {});
+  const unkQ = prevUnknownQtys !== undefined
+    ? sanitizeUnknownQtys(prevUnknownQtys, unk)
+    : (prevState === state ? sanitizeUnknownQtys(preservedUnknownQtys, unk) : {});
   const count = Object.keys(clean).length + Object.keys(unk).length;
   if (count === 0) {
     undoSnapshot = null;
     return;
   }
-  undoSnapshot = { code: encodeStateCode(clean, unk), count, label: label || "上一次进度", savedAt: Date.now() };
+  undoSnapshot = { code: encodeStateCode(clean, unk, qMap, unkQ), count, label: label || "上一次进度", savedAt: Date.now() };
   try { localStorage.setItem(UNDO_KEY, JSON.stringify(undoSnapshot)); } catch (e) {}
 }
 
@@ -2726,14 +3152,18 @@ function performUndo() {
   const restored = decodeStateCodeDetailed(snap.code);
   if (!restored) return;
   state = restored.state;
+  ownedQty = restored.qtys;
   preservedUnknownSlots = restored.unknownSlots;
+  preservedUnknownQtys = restored.unknownQtys;
   isViewingShared = false;
   sharedModeKind = "";
   pendingSharedState = null;
+  pendingSharedQtys = null;
   pendingSharedUnknownSlots = null;
+  pendingSharedUnknownQtys = null;
   undoSnapshot = null;
   try { localStorage.removeItem(UNDO_KEY); } catch (e) {}
-  saveLocalState(state, { unknownSlots: preservedUnknownSlots });
+  saveLocalState(state, { unknownSlots: preservedUnknownSlots, qtys: ownedQty, unknownQtys: preservedUnknownQtys });
   syncUrlHash();
   syncAllCardViews();
   updateBackupIndicators();
@@ -2821,11 +3251,36 @@ function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
 }
 
-function overlayHtml(st) {
+function overlayHtml(st, qty) {
   if (!st || !STATUS_META[st]) return "";
   const m = STATUS_META[st];
   const svg = m.icon === "star" ? STAR_SVG : CHECK_CIRCLE_SVG;
-  return svg + "<span>" + m.label + "</span>";
+  const q = st === "owned" ? clampQty(qty || 1) : 0;
+  const qtyBadge = q >= 2 ? `<span class="ov-qty">×${q}</span>` : "";
+  return `<span class="ov-main">${svg}<span>${m.label}</span></span>${qtyBadge}`;
+}
+
+function qtyStepperHtml(qty) {
+  const q = clampQty(qty || 1);
+  return (
+    `<button type="button" class="qty-btn" data-qty-delta="-1" aria-label="减少拥有数量"${q <= 1 ? " disabled" : ""}>−</button>` +
+    `<button type="button" class="qty-val" data-qty-edit="1" title="点击直接输入拥有数量">×${q}</button>` +
+    `<button type="button" class="qty-btn" data-qty-delta="1" aria-label="增加拥有数量"${q >= 999 ? " disabled" : ""}>+</button>`
+  );
+}
+
+function syncCardView(id) {
+  const card = cardEls.get(id);
+  if (!card) return;
+  const st = state[id] || "";
+  const q = getOwnedQty(id);
+  card.dataset.status = st;
+  card.querySelector(".status-overlay").innerHTML = overlayHtml(st, q);
+  const stepper = card.querySelector(".qty-stepper");
+  if (stepper) {
+    stepper.dataset.multi = q >= 2 ? "1" : "0";
+    stepper.innerHTML = qtyStepperHtml(q || 1);
+  }
 }
 
 function createPillButtonsHtml() {
@@ -2898,6 +3353,7 @@ function renderSections() {
     for (const it of secItems) {
       let card = cardEls.get(it.id);
       const st = state[it.id] || "";
+      const q = getOwnedQty(it.id);
       if (!card) {
         card = document.createElement("article");
         card.className = "card";
@@ -2911,14 +3367,14 @@ function renderSections() {
           <div class="card-art" data-open="${it.id}">
             <img src="${it.img}" alt="${escapeHtml(it.title)}" loading="lazy" decoding="async">
             ${it.note ? `<div class="card-note">${escapeHtml(it.note)}</div>` : ""}
-            <div class="status-overlay">${overlayHtml(st)}</div>
+            <div class="status-overlay">${overlayHtml(st, q)}</div>
+            <div class="qty-stepper" data-multi="${q >= 2 ? "1" : "0"}">${qtyStepperHtml(q || 1)}</div>
           </div>
           <div class="card-footer">${pillsHtml}</div>
         `;
         cardEls.set(it.id, card);
       } else {
-        card.dataset.status = st;
-        card.querySelector(".status-overlay").innerHTML = overlayHtml(st);
+        syncCardView(it.id);
       }
       grid.appendChild(card);
     }
@@ -2931,14 +3387,9 @@ function renderSections() {
 
 function syncAllCardViews() {
   for (const it of ITEMS) {
-    const st = state[it.id] || "";
-    const card = cardEls.get(it.id);
-    if (card) {
-      card.dataset.status = st;
-      card.querySelector(".status-overlay").innerHTML = overlayHtml(st);
-    }
+    syncCardView(it.id);
   }
-  if (activeModalId) updateModalStatus(state[activeModalId] || "");
+  if (activeModalId) updateModalStatus(state[activeModalId] || "", getOwnedQty(activeModalId));
   updateStats();
   applyFilters();
   updateShareBanner();
@@ -2957,6 +3408,7 @@ function setStatus(id, st) {
   const next = (state[id] === st) ? "" : st;
   if (next) state[id] = next;
   else delete state[id];
+  if (next !== "owned") delete ownedQty[id];
 
   // Auto-adopt when editing from empty_local link mode so new checkmarks are never silently lost!
   let justAutoAdopted = false;
@@ -2967,7 +3419,9 @@ function setStatus(id, st) {
   } else if (sharedModeKind === "older_link_kept") {
     sharedModeKind = "";
     pendingSharedState = null;
+    pendingSharedQtys = null;
     pendingSharedUnknownSlots = null;
+    pendingSharedUnknownQtys = null;
   }
 
   saveLocalState(state);
@@ -2981,16 +3435,97 @@ function setStatus(id, st) {
     showToast("已自动接管并保存为你的本机进度");
   }
 
-  const card = cardEls.get(id);
-  if (card) {
-    card.dataset.status = next;
-    card.querySelector(".status-overlay").innerHTML = overlayHtml(next);
-  }
+  syncCardView(id);
   if (activeModalId === id) {
-    updateModalStatus(next);
+    updateModalStatus(next, getOwnedQty(id));
   }
   updateStats();
   if (currentFilter !== "all") applyFilters();
+}
+
+function setOwnedQty(id, rawQty) {
+  userHasInteracted = true;
+  if (isViewingShared && sharedModeKind === "conflict") {
+    showToast("当前在预览外部链接，请先点顶部「切回我的清单」或「覆盖我的进度」", { duration: 3200 });
+    return;
+  }
+  if (state[id] !== "owned") return;
+
+  const q = clampQty(rawQty);
+  const prevQ = getOwnedQty(id);
+  if (q === prevQ) {
+    syncCardView(id);
+    if (activeModalId === id) updateModalStatus("owned", q);
+    return;
+  }
+  if (q >= 2) ownedQty[id] = q;
+  else delete ownedQty[id];
+
+  let justAutoAdopted = false;
+  if (isViewingShared && sharedModeKind === "empty_local") {
+    isViewingShared = false;
+    sharedModeKind = "";
+    justAutoAdopted = true;
+  } else if (sharedModeKind === "older_link_kept") {
+    sharedModeKind = "";
+    pendingSharedState = null;
+    pendingSharedQtys = null;
+    pendingSharedUnknownSlots = null;
+    pendingSharedUnknownQtys = null;
+  }
+
+  saveLocalState(state);
+  syncUrlHash();
+  scheduleCloudPush(1200);
+  updateBackupIndicators();
+  if (justAutoAdopted || !isViewingShared) updateShareBanner();
+  if (justAutoAdopted) showToast("已自动接管并保存为你的本机进度");
+
+  syncCardView(id);
+  if (activeModalId === id) {
+    updateModalStatus("owned", q);
+  }
+  updateStats();
+}
+
+function openInlineQtyEditor(card, id) {
+  if (isViewingShared && sharedModeKind === "conflict") {
+    showToast("当前在预览外部链接，请先点顶部「切回我的清单」或「覆盖我的进度」", { duration: 3200 });
+    return;
+  }
+  if (state[id] !== "owned") return;
+  const stepper = card.querySelector(".qty-stepper");
+  const valBtn = stepper ? stepper.querySelector(".qty-val") : null;
+  if (!stepper || !valBtn) return;
+  const curQ = getOwnedQty(id);
+  const inp = document.createElement("input");
+  inp.type = "number";
+  inp.inputMode = "numeric";
+  inp.min = "1";
+  inp.max = "999";
+  inp.className = "qty-inline-input";
+  inp.value = String(curQ);
+  inp.setAttribute("aria-label", "输入拥有数量");
+  let finished = false;
+  const finish = commit => {
+    if (finished) return;
+    finished = true;
+    if (commit) {
+      setOwnedQty(id, inp.value);
+    } else {
+      syncCardView(id);
+    }
+  };
+  inp.addEventListener("keydown", ev => {
+    ev.stopPropagation();
+    if (ev.key === "Enter") { ev.preventDefault(); finish(true); }
+    else if (ev.key === "Escape") { ev.preventDefault(); finish(false); }
+  });
+  inp.addEventListener("blur", () => finish(true));
+  inp.addEventListener("click", ev => ev.stopPropagation());
+  valBtn.replaceWith(inp);
+  inp.focus();
+  inp.select();
 }
 
 function updateStats() {
@@ -3024,11 +3559,14 @@ function updateStats() {
   document.getElementById("prog-buying").style.width = pct(counts.buying);
   document.getElementById("prog-wishlist").style.width = pct(counts.wishlist);
 
-  let allOwned = 0, allMarked = 0;
+  let allOwned = 0, allOwnedCopies = 0, allMarked = 0;
   for (const it of ITEMS) {
     if (state[it.id]) {
       allMarked++;
-      if (state[it.id] === "owned") allOwned++;
+      if (state[it.id] === "owned") {
+        allOwned++;
+        allOwnedCopies += getOwnedQty(it.id);
+      }
     }
   }
   const hiddenHigherCnt = Object.keys(preservedUnknownSlots).filter(k => Number(k) > MAX_SLOT).length;
@@ -3040,9 +3578,10 @@ function updateStats() {
     else if (cloudSyncStatus === "syncing" || isCloudDirty()) suffix = " · 云端同步中";
     else suffix = " · 云端自动保存";
   } else if ((allMarked > 0 || hiddenHigherCnt > 0) && !hasUnbackedChanges()) suffix = " · 已备份";
+  const ownedSummary = allOwnedCopies > allOwned ? `已拥有 ${allOwned} 款 / 共 ${allOwnedCopies} 份` : `已拥有 ${allOwned}`;
   const newerNote = hiddenHigherCnt > 0 ? ` · 另有 ${hiddenHigherCnt} 款新版图件已保护（刷新可见）` : "";
   document.getElementById("summaryText").textContent =
-    `共 ${total} 款 · 已标 ${allMarked}（已拥有 ${allOwned}）${newerNote}${suffix}`;
+    `共 ${total} 款 · 已标 ${allMarked}（${ownedSummary}）${newerNote}${suffix}`;
 }
 
 function applyFilters() {
@@ -3144,16 +3683,29 @@ function openModal(id) {
   } else {
     noteEl.style.display = "none";
   }
-  updateModalStatus(state[id] || "");
+  updateModalStatus(state[id] || "", getOwnedQty(id));
   document.getElementById("modal").classList.add("open");
 }
 
-function updateModalStatus(st) {
+function updateModalStatus(st, qty) {
+  const q = st === "owned" ? clampQty(qty || (activeModalId ? getOwnedQty(activeModalId) : 1)) : 1;
   document.getElementById("modalCard").dataset.status = st;
-  document.getElementById("modalOverlay").innerHTML = overlayHtml(st);
+  document.getElementById("modalOverlay").innerHTML = overlayHtml(st, q);
+  const inp = document.getElementById("modalQtyInput");
+  const minus = document.getElementById("modalQtyMinus");
+  const plus = document.getElementById("modalQtyPlus");
+  if (inp) inp.value = String(q);
+  if (minus) minus.disabled = q <= 1;
+  if (plus) plus.disabled = q >= 999;
 }
 
 function closeModal() {
+  if (activeModalId && state[activeModalId] === "owned") {
+    const inp = document.getElementById("modalQtyInput");
+    if (inp && document.activeElement === inp) {
+      setOwnedQty(activeModalId, inp.value);
+    }
+  }
   activeModalId = null;
   document.getElementById("modal").classList.remove("open");
 }
@@ -3217,6 +3769,25 @@ function initEvents() {
   document.getElementById("modalFooter").innerHTML = createPillButtonsHtml();
 
   document.getElementById("mainContainer").addEventListener("click", e => {
+    const qtyBtn = e.target.closest(".qty-btn");
+    if (qtyBtn && qtyBtn.closest(".card")) {
+      e.stopPropagation();
+      const card = qtyBtn.closest(".card");
+      const delta = Number(qtyBtn.dataset.qtyDelta) || 0;
+      if (card && delta) setOwnedQty(card.dataset.id, getOwnedQty(card.dataset.id) + delta);
+      return;
+    }
+    const qtyVal = e.target.closest(".qty-val");
+    if (qtyVal && qtyVal.closest(".card")) {
+      e.stopPropagation();
+      const card = qtyVal.closest(".card");
+      if (card) openInlineQtyEditor(card, card.dataset.id);
+      return;
+    }
+    if (e.target.closest(".qty-stepper")) {
+      e.stopPropagation();
+      return;
+    }
     const pill = e.target.closest(".pill-btn");
     if (pill) {
       const card = pill.closest(".card");
@@ -3225,6 +3796,31 @@ function initEvents() {
     }
     const art = e.target.closest(".card-art");
     if (art) openModal(art.dataset.open);
+  });
+
+  document.getElementById("modalQtyMinus").addEventListener("click", () => {
+    if (activeModalId && state[activeModalId] === "owned") {
+      setOwnedQty(activeModalId, getOwnedQty(activeModalId) - 1);
+    }
+  });
+  document.getElementById("modalQtyPlus").addEventListener("click", () => {
+    if (activeModalId && state[activeModalId] === "owned") {
+      setOwnedQty(activeModalId, getOwnedQty(activeModalId) + 1);
+    }
+  });
+  const modalQtyInp = document.getElementById("modalQtyInput");
+  const commitModalQty = () => {
+    if (activeModalId && state[activeModalId] === "owned") {
+      setOwnedQty(activeModalId, modalQtyInp.value);
+    }
+  };
+  modalQtyInp.addEventListener("change", commitModalQty);
+  modalQtyInp.addEventListener("blur", commitModalQty);
+  modalQtyInp.addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      modalQtyInp.blur();
+    }
   });
 
   document.getElementById("modalFooter").addEventListener("click", e => {
@@ -3281,20 +3877,24 @@ function initEvents() {
       return;
     }
     const prevBundle = loadLocalBundle();
-    const prevCode = encodeStateCode(prevBundle.state, prevBundle.unknownSlots);
+    const prevCode = encodeStateCode(prevBundle.state, prevBundle.unknownSlots, prevBundle.qtys, prevBundle.unknownQtys);
     const hadPrev = getTotalMarkedCount(prevBundle.state, prevBundle.unknownSlots) > 0 && prevCode !== remote.state_code;
-    if (hadPrev) saveUndoSnapshot(prevBundle.state, "加载云端前的进度", prevBundle.unknownSlots);
+    if (hadPrev) saveUndoSnapshot(prevBundle.state, "加载云端前的进度", prevBundle.unknownSlots, prevBundle.qtys, prevBundle.unknownQtys);
     state = decoded.state;
+    ownedQty = decoded.qtys;
     preservedUnknownSlots = decoded.unknownSlots;
+    preservedUnknownQtys = decoded.unknownQtys;
     isViewingShared = false;
     sharedModeKind = "";
     pendingSharedState = null;
+    pendingSharedQtys = null;
     pendingSharedUnknownSlots = null;
+    pendingSharedUnknownQtys = null;
     cloudSwitching = false;
     cloudConflict = null;
-    saveLocalState(state, { unknownSlots: preservedUnknownSlots });
+    saveLocalState(state, { unknownSlots: preservedUnknownSlots, qtys: ownedQty, unknownQtys: preservedUnknownQtys });
     syncUrlHash();
-    const syncedCode = encodeStateCode(state, preservedUnknownSlots);
+    const syncedCode = encodeStateCode(state, preservedUnknownSlots, ownedQty, preservedUnknownQtys);
     persistCloudBind({
       hash: candidate.hash,
       masked: candidate.masked,
@@ -3465,14 +4065,18 @@ function initEvents() {
     }
     const prevBundle = loadLocalBundle();
     const hadPrev = getTotalMarkedCount(prevBundle.state, prevBundle.unknownSlots) > 0;
-    if (hadPrev) saveUndoSnapshot(prevBundle.state, "导入前的进度", prevBundle.unknownSlots);
+    if (hadPrev) saveUndoSnapshot(prevBundle.state, "导入前的进度", prevBundle.unknownSlots, prevBundle.qtys, prevBundle.unknownQtys);
     state = decoded.state;
+    ownedQty = decoded.qtys;
     preservedUnknownSlots = decoded.unknownSlots;
+    preservedUnknownQtys = decoded.unknownQtys;
     isViewingShared = false;
     sharedModeKind = "";
     pendingSharedState = null;
+    pendingSharedQtys = null;
     pendingSharedUnknownSlots = null;
-    saveLocalState(state, { unknownSlots: preservedUnknownSlots });
+    pendingSharedUnknownQtys = null;
+    saveLocalState(state, { unknownSlots: preservedUnknownSlots, qtys: ownedQty, unknownQtys: preservedUnknownQtys });
     syncUrlHash();
     markBackedUp();
     syncAllCardViews();
@@ -3492,9 +4096,13 @@ function initEvents() {
     if (sharedModeKind === "older_link_kept" && pendingSharedState) {
       localCountAtLoad = getTotalMarkedCount(state, preservedUnknownSlots);
       state = pendingSharedState;
+      ownedQty = pendingSharedQtys || {};
       preservedUnknownSlots = pendingSharedUnknownSlots || {};
+      preservedUnknownQtys = pendingSharedUnknownQtys || {};
       pendingSharedState = null;
+      pendingSharedQtys = null;
       pendingSharedUnknownSlots = null;
+      pendingSharedUnknownQtys = null;
       isViewingShared = true;
       sharedModeKind = "conflict";
       sharedLinkIsNewer = false;
@@ -3504,12 +4112,14 @@ function initEvents() {
     }
     const prevBundle = loadLocalBundle();
     const hadPrev = getTotalMarkedCount(prevBundle.state, prevBundle.unknownSlots) > 0;
-    if (hadPrev) saveUndoSnapshot(prevBundle.state, "覆盖前的进度", prevBundle.unknownSlots);
+    if (hadPrev) saveUndoSnapshot(prevBundle.state, "覆盖前的进度", prevBundle.unknownSlots, prevBundle.qtys, prevBundle.unknownQtys);
     isViewingShared = false;
     sharedModeKind = "";
     pendingSharedState = null;
+    pendingSharedQtys = null;
     pendingSharedUnknownSlots = null;
-    saveLocalState(state, { unknownSlots: preservedUnknownSlots });
+    pendingSharedUnknownQtys = null;
+    saveLocalState(state, { unknownSlots: preservedUnknownSlots, qtys: ownedQty, unknownQtys: preservedUnknownQtys });
     syncUrlHash();
     markBackedUp();
     updateShareBanner();
@@ -3525,17 +4135,23 @@ function initEvents() {
     if (sharedModeKind === "older_link_kept") {
       sharedModeKind = "";
       pendingSharedState = null;
+      pendingSharedQtys = null;
       pendingSharedUnknownSlots = null;
+      pendingSharedUnknownQtys = null;
       updateShareBanner();
       return;
     }
     isViewingShared = false;
     sharedModeKind = "";
     pendingSharedState = null;
+    pendingSharedQtys = null;
     pendingSharedUnknownSlots = null;
+    pendingSharedUnknownQtys = null;
     const localBundle = loadLocalBundle();
     state = localBundle.state;
+    ownedQty = localBundle.qtys;
     preservedUnknownSlots = localBundle.unknownSlots;
+    preservedUnknownQtys = localBundle.unknownQtys;
     syncUrlHash();
     syncAllCardViews();
     updateBackupIndicators();
@@ -3657,8 +4273,10 @@ function initEvents() {
       version: 3,
       updatedAt: new Date().toISOString(),
       status: state,
+      quantities: ownedQty,
       stateCode: encodeStateCode(state),
-      preservedSlots: preservedUnknownSlots
+      preservedSlots: preservedUnknownSlots,
+      preservedQtys: preservedUnknownQtys
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
@@ -3683,19 +4301,29 @@ function initEvents() {
         if (incoming && typeof incoming === "object") {
           const prevBundle = loadLocalBundle();
           const hadPrev = getTotalMarkedCount(prevBundle.state, prevBundle.unknownSlots) > 0;
-          if (hadPrev) saveUndoSnapshot(prevBundle.state, "导入前的进度", prevBundle.unknownSlots);
+          if (hadPrev) saveUndoSnapshot(prevBundle.state, "导入前的进度", prevBundle.unknownSlots, prevBundle.qtys, prevBundle.unknownQtys);
           const nextState = sanitizeState(incoming);
+          let nextQtys = obj.quantities && typeof obj.quantities === "object"
+            ? sanitizeQtys(obj.quantities, nextState)
+            : {};
           let nextUnknown = {};
+          let nextUnknownQtys = {};
           let hasHigher = false;
           if (obj.preservedSlots && typeof obj.preservedSlots === "object") {
+            const rawPQ = obj.preservedQtys && typeof obj.preservedQtys === "object" ? obj.preservedQtys : null;
             for (const [k, v] of Object.entries(obj.preservedSlots)) {
               const slot = Number(k), code = Number(v);
               if (!Number.isInteger(slot) || slot < 0 || slot > 10000 || code < 1 || code > 3) continue;
               const id = ITEM_ID_BY_SLOT.get(slot);
+              const qv = rawPQ && rawPQ[k] !== undefined ? Math.floor(Number(rawPQ[k])) : 1;
               if (id) {
-                if (!nextState[id]) nextState[id] = CODE_TO_STATUS[code];
+                if (!nextState[id]) {
+                  nextState[id] = CODE_TO_STATUS[code];
+                  if (code === 1 && Number.isFinite(qv) && qv >= 2 && qv <= 999) nextQtys[id] = qv;
+                }
               } else {
                 nextUnknown[slot] = code;
+                if (code === 1 && Number.isFinite(qv) && qv >= 2 && qv <= 999) nextUnknownQtys[slot] = qv;
                 if (slot > MAX_SLOT) hasHigher = true;
               }
             }
@@ -3703,16 +4331,22 @@ function initEvents() {
             const dec = decodeStateCodeDetailed(obj.stateCode);
             if (dec) {
               nextUnknown = dec.unknownSlots;
+              nextUnknownQtys = dec.unknownQtys;
+              if (Object.keys(nextQtys).length === 0) nextQtys = sanitizeQtys(dec.qtys, nextState);
               hasHigher = dec.hasHigherSlots;
             }
           }
           state = nextState;
+          ownedQty = nextQtys;
           preservedUnknownSlots = nextUnknown;
+          preservedUnknownQtys = nextUnknownQtys;
           isViewingShared = false;
           sharedModeKind = "";
           pendingSharedState = null;
+          pendingSharedQtys = null;
           pendingSharedUnknownSlots = null;
-          saveLocalState(state, { unknownSlots: preservedUnknownSlots });
+          pendingSharedUnknownQtys = null;
+          saveLocalState(state, { unknownSlots: preservedUnknownSlots, qtys: ownedQty, unknownQtys: preservedUnknownQtys });
           syncUrlHash();
           markBackedUp();
           syncAllCardViews();
@@ -3748,15 +4382,19 @@ function initEvents() {
     if (!confirm(`确定清空当前全部 ${count} 条已勾选状态吗？清空后也可在几秒内点击「撤销」找回。`)) return;
     userHasInteracted = true;
     if (!isViewingShared) {
-      saveUndoSnapshot(state, "清空前的进度", preservedUnknownSlots);
+      saveUndoSnapshot(state, "清空前的进度", preservedUnknownSlots, ownedQty, preservedUnknownQtys);
     }
     state = {};
+    ownedQty = {};
     preservedUnknownSlots = {};
+    preservedUnknownQtys = {};
     isViewingShared = false;
     sharedModeKind = "";
     pendingSharedState = null;
+    pendingSharedQtys = null;
     pendingSharedUnknownSlots = null;
-    saveLocalState(state, { unknownSlots: {} });
+    pendingSharedUnknownQtys = null;
+    saveLocalState(state, { unknownSlots: {}, qtys: {}, unknownQtys: {} });
     syncUrlHash();
     updateBackupIndicators();
     syncAllCardViews();
@@ -3927,10 +4565,13 @@ async function generateChecklistImage(scope) {
   ctx.fillStyle = "#FAF7F2";
   ctx.fillRect(0, 0, W, H);
 
-  let owned = 0, buying = 0, wishlist = 0;
+  let owned = 0, ownedCopies = 0, buying = 0, wishlist = 0;
   for (const it of list) {
     const st = state[it.id];
-    if (st === "owned") owned++;
+    if (st === "owned") {
+      owned++;
+      ownedCopies += getOwnedQty(it.id);
+    }
     else if (st === "buying") buying++;
     else if (st === "wishlist") wishlist++;
   }
@@ -3944,8 +4585,9 @@ async function generateChecklistImage(scope) {
 
   ctx.fillStyle = "#6F6459";
   ctx.font = '14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+  const ownedLabel = ownedCopies > owned ? `已拥有 ${owned} 款(共${ownedCopies}份)` : `已拥有 ${owned}`;
   ctx.fillText(
-    `共 ${list.length} 款  |  已拥有 ${owned}  ·  在途中 ${buying}  ·  待购买 ${wishlist}  ·  未标记 ${unmarked}`,
+    `共 ${list.length} 款  |  ${ownedLabel}  ·  在途中 ${buying}  ·  待购买 ${wishlist}  ·  未标记 ${unmarked}`,
     pad, 62
   );
 
@@ -4017,13 +4659,34 @@ async function generateChecklistImage(scope) {
       ctx.fillStyle = meta.overlay;
       ctx.fill();
 
+      const q = st === "owned" ? getOwnedQty(it.id) : 0;
       ctx.fillStyle = "#FFFFFF";
       const ovLabel = (meta.canvasMark || "") + meta.label;
       const ovFont = ovLabel.length >= 6 ? (cardW >= 165 ? 15 : 13) : (cardW >= 165 ? 18 : 15);
       ctx.font = `600 ${ovFont}px "Songti SC", "PingFang SC", serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(ovLabel, x + cardW / 2, ovY + ovH / 2 + 1);
+      if (q >= 2) {
+        const cx = x + cardW / 2;
+        const cy = ovY + ovH / 2;
+        ctx.fillText(ovLabel, cx, cy - Math.round(ovFont * 0.56));
+        const qText = `×${q}`;
+        const qFont = cardW >= 165 ? 13 : 11.5;
+        ctx.font = `700 ${qFont}px -apple-system, "PingFang SC", sans-serif`;
+        const qPillW = Math.max(36, Math.ceil(ctx.measureText(qText).width) + 16);
+        const qPillH = Math.round(qFont + 7);
+        const qPillY = Math.round(cy + ovFont * 0.12);
+        drawRoundedRect(ctx, cx - qPillW / 2, qPillY, qPillW, qPillH, qPillH / 2);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+        ctx.fill();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.44)";
+        ctx.stroke();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillText(qText, cx, qPillY + qPillH / 2 + 0.5);
+      } else {
+        ctx.fillText(ovLabel, x + cardW / 2, ovY + ovH / 2 + 1);
+      }
     }
 
     ctx.restore();
