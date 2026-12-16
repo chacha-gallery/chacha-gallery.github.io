@@ -24,7 +24,6 @@
 | `index.html` | 单页主程序（页面结构、样式、交互、本地缓存、云同步与打卡图合成逻辑） |
 | `items.js` | 全量图鉴数据（`window.CHAGAO_ITEMS`），每款含 `id` / `num` / `cat` / `shop` / `color` / `title` / `note` / `img` |
 | `images/` | 图鉴高清 WebP 原图资源（命名与 `id` 对应，如 `item_001.webp`） |
-| `sw.js` | 轻量 Service Worker（仅对 `images/` 与 `icon.svg` 做长期 Cache-First 缓存，HTML/JS 始终走网络获取最新） |
 | `cloud-sync.js` | 轻量零依赖 Supabase RPC 客户端与纯 JS SHA-256 实现 |
 | `sync-config.js` | Supabase 公开接入配置（仅含 Project URL 与前端公开 Publishable key，不含私密密钥） |
 | `qrcode.js` | 零依赖 ISO/IEC 18004 二维码编码器（Byte 模式，支持 Versions 1–24，ECC M） |
@@ -47,7 +46,7 @@
    - **切勿删除后又复用旧 `id`**；如需新增 `THEME_SECTIONS` 之外的新大分类，需同步在 `index.html` 的 `THEME_SECTIONS` 中注册。
 3. **刷新缓存**：
    - 每次修改 `items.js` 后，请递增 `index.html` 中 `<script src="items.js?v=...">` 和 `<head>` 内 `<link rel="preload" ... href="items.js?v=...">` 的版本号；
-   - 若原地覆盖替换了某张已有的 `.webp` 图片，请同时给该条目在 `items.js` 中的 `img` 路径加上版本号（如 `images/item_004.webp?v=2`）或更换文件名，避免微信、浏览器与 Service Worker 缓存继续展示旧图。
+   - 若原地覆盖替换了某张已有的 `.webp` 图片，请同时给该条目在 `items.js` 中的 `img` 路径加上版本号（如 `images/item_004.webp?v=2`）或更换文件名，避免微信与浏览器强缓存继续展示旧图。
 
 ---
 

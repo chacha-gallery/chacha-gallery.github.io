@@ -924,24 +924,6 @@
     background: #FAF6F0;
   }
 
-  .card-art img:not(.is-loaded) {
-    background: linear-gradient(110deg, #FAF6F0 25%, #EFE7DC 45%, #FAF6F0 65%);
-    background-size: 220% 100%;
-    animation: imgShimmer 1.35s ease-in-out infinite;
-  }
-
-  @keyframes imgShimmer {
-    0% { background-position: 100% 0; }
-    100% { background-position: -100% 0; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .card-art img:not(.is-loaded) {
-      animation: none;
-      background: #FAF6F0;
-    }
-  }
-
   .card-note {
     width: calc(100% - 4px);
     margin-top: 3px;
@@ -1471,7 +1453,7 @@
     .card-num { font-size: 8.2pt !important; padding: 1px 4px !important; min-width: 20px !important; }
     .card-title { font-size: 8.2pt !important; display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; }
     .card-art { padding: 3px 4px !important; overflow: hidden !important; }
-    .card-art img { max-height: 64mm !important; width: auto !important; max-width: 100% !important; aspect-ratio: auto !important; background: transparent !important; animation: none !important; }
+    .card-art img { max-height: 64mm !important; width: auto !important; max-width: 100% !important; aspect-ratio: auto !important; background: transparent !important; }
     .card-note { font-size: 7.2pt !important; padding: 1.5px 4px !important; margin-top: 2px !important; }
     .status-overlay { height: 44% !important; font-size: 17pt !important; gap: 6px !important; }
     .status-overlay svg { width: 15pt !important; height: 15pt !important; }
@@ -1736,20 +1718,6 @@ function ensureQRLib() {
     document.head.appendChild(s);
   });
   return qrLibPromise;
-}
-
-function markImgLoaded(img) {
-  if (img) img.classList.add("is-loaded");
-}
-
-function bindCardImgHandlers(img) {
-  if (!img) return;
-  if (img.complete && img.naturalWidth > 0) {
-    img.classList.add("is-loaded");
-    return;
-  }
-  img.addEventListener("load", () => markImgLoaded(img), { once: true });
-  img.addEventListener("error", () => markImgLoaded(img), { once: true });
 }
 
 const THEME_SECTIONS = [
@@ -3429,7 +3397,6 @@ function renderSections() {
           </div>
           <div class="card-footer">${pillsHtml}</div>
         `;
-        bindCardImgHandlers(card.querySelector(".card-art img"));
         cardEls.set(it.id, card);
       } else {
         syncCardView(it.id);
@@ -4886,7 +4853,14 @@ tryRestoreFromIndexedDB();
 
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    navigator.serviceWorker.getRegistrations()
+      .then(regs => Promise.all(regs.map(r => r.unregister())))
+      .catch(() => {});
+    if (window.caches && typeof caches.keys === "function") {
+      caches.keys()
+        .then(keys => Promise.all(keys.filter(k => k.startsWith("chagao-img-")).map(k => caches.delete(k))))
+        .catch(() => {});
+    }
   }, { once: true });
 }
 
