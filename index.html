@@ -200,6 +200,25 @@
     line-height: 1.6;
   }
   .save-methods-box strong { color: #244F43; }
+  .link-warn-highlight {
+    margin: 0 0 9px;
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: #FFF6E5;
+    border: 1px solid #E8C589;
+    border-left: 4px solid #D4882A;
+    color: #6B4110;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .link-warn-highlight strong { color: #8C4708; }
+  .link-warn-highlight code {
+    background: rgba(212, 136, 42, 0.14);
+    color: #7A3E06;
+    padding: 0 4px;
+    border-radius: 4px;
+    font-size: 11.5px;
+  }
 
   /* Cloud Passphrase Sync Card inside Modal */
   .cloud-panel {
@@ -1355,8 +1374,8 @@
     <div class="sync-body">
       <div class="save-methods-box">
         <strong>防止关闭网页后清空，支持 2 种保存进度的方法（任选其一）：</strong><br>
-        <strong>1. 输入用户名（推荐）：</strong>填一个用户名后自动存到云端，下次打开再输入同一个用户名即可找回；<br>
-        <strong>2. 保存链接：</strong>复制下方的专属进度链接发给「文件传输助手」或备忘录，下次直接点链接打开。
+        <strong>1. 输入用户名（更推荐 · 不易丢失）：</strong>设一次即可自动云端保存，下次打开再输入同一个用户名就能找回；<br>
+        <strong>2. 保存链接：</strong>复制下方专属链接留存（<strong>每次更新状态后需重新复制新链接</strong>）。
       </div>
 
       <div class="cloud-panel" id="cloudPanel">
@@ -1399,7 +1418,11 @@
 
       <div class="sync-section">
         <h3>🔗 方法 2：保存专属进度链接</h3>
-        <p class="sync-desc">把下方链接发给「文件传输助手」或存备忘录，下次直接点开即可恢复；发给好友可让对方预览（不会覆盖对方记录）。</p>
+        <div class="link-warn-highlight">
+          ⚠️ <strong>重要提示：</strong>网址中 <code>v2:...</code> 后面的字符其实直接编码了图鉴里<strong>此刻</strong>的勾选状态，<strong>并不存在一个永远不变的通用链接</strong>！<br>
+          每次更新完状态后，<strong>都需要重新复制一次新的链接保存</strong>。因此还是<strong>更推荐使用上面的「方法 1（输入用户名）」</strong>，自动保存更不容易丢失。
+        </div>
+        <p class="sync-desc">可把下方当前进度链接发给「文件传输助手」或存备忘录，也可以发给好友预览（不会覆盖对方记录）。</p>
         <textarea class="sync-textarea" id="shareUrlBox" readonly></textarea>
         <div class="sync-row">
           <button class="btn btn-primary" id="btnCopyShareUrl">一键复制我的进度链接</button>
@@ -3136,7 +3159,7 @@ function initEvents() {
   document.getElementById("btnCopyShareUrl").addEventListener("click", () => {
     const url = buildShareUrl();
     document.getElementById("shareUrlBox").value = url;
-    copyText(url, "已复制进度链接，发给「文件传输助手」即可永久保存");
+    copyText(url, "已复制当前进度链接（以后更新状态后记得重新复制新链接）");
     markBackedUp();
   });
 
